@@ -12,3 +12,5 @@ export const SponsorsEditor = lazy(() => editors().then((m) => ({ default: m.Spo
 export const TeamEditor = lazy(() => editors().then((m) => ({ default: m.TeamEditor })));
 
 export const SiteSettingsEditor = lazy(() => import("./pages/admin/SiteSettingsEditor"));
+
+export const AdminOverview = lazy(() => import("./pages/admin/Overview"));

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { FiExternalLink, FiSave, FiX } from "react-icons/fi";
 import {
   homeContentSchema,
   toYouTubeEmbed,
@@ -8,24 +8,26 @@ import {
 } from "../../schemas/content";
 import { useHomeContent, useSaveHomeContent } from "../../hooks/useHomeContent";
 import { apiErrorMessage } from "../../lib/api";
+import UnsavedChanges from "../../components/admin/UnsavedChanges";
 
-const INPUT =
-  "w-full rounded-lg border border-gray-150 bg-white px-3 py-2.5 text-sm outline-none " +
-  "transition-colors focus:border-accent1-primary focus:ring-2 focus:ring-blue-100 " +
-  "aria-invalid:border-accent2-primary aria-invalid:bg-red-50 aria-invalid:focus:ring-red-100";
-
-const FIELDS = [
-  { name: "heading", label: "Hero heading", rows: 0, max: 200 },
-  { name: "subtitle", label: "Hero subtitle", rows: 2, max: 500 },
-  { name: "aboutHeading", label: "'What is UMSA' heading", rows: 0, max: 200 },
-  { name: "aboutBody", label: "'What is UMSA' body", rows: 5, max: 1000 },
+const SECTIONS = [
+  {
+    name: "Welcome",
+    fields: [
+      { name: "heading", label: "Heading", rows: 0, max: 200 },
+      { name: "subtitle", label: "Subtitle", rows: 3, max: 500 },
+    ],
+  },
+  {
+    name: "Introduction",
+    fields: [
+      { name: "aboutHeading", label: "Heading", rows: 0, max: 200 },
+      { name: "aboutBody", label: "Description", rows: 5, max: 1000 },
+    ],
+  },
 ] as const;
-
-const LABEL =
-  "text-xs font-semibold tracking-wide text-foreground-secondary uppercase";
-
 export default function HomeContentEditor() {
-  const { data, isPending, isError } = useHomeContent();
+  const query = useHomeContent();
   const save = useSaveHomeContent();
   const {
     register,
@@ -36,170 +38,202 @@ export default function HomeContentEditor() {
     formState: { errors, isDirty },
   } = useForm<HomeContentValues>({
     resolver: zodResolver(homeContentSchema),
-    values: data, // syncs form whenever data changes
+    values: query.data,
     resetOptions: { keepDirtyValues: true },
   });
-
-  // hide the old "Saved" / error banner as soon as someone edits again
-  const { isIdle: saveIdle, reset: resetSave } = save;
-  useEffect(() => {
-    const sub = watch((_values, { type }) => {
-      if (type === "change" && !saveIdle) resetSave();
-    });
-    return () => sub.unsubscribe();
-  }, [watch, saveIdle, resetSave]);
-
-  const videoUrl = watch("introVideoUrl") ?? "";
-  const videoEmbed = videoUrl.trim() ? toYouTubeEmbed(videoUrl.trim()) : null;
-  const errorCount = Object.keys(errors).length;
-
-  if (isPending)
-    return <p className="text-sm text-foreground-secondary">Loading…</p>;
-  if (isError)
+  const draft = watch();
+  const embed = draft.introVideoUrl
+    ? toYouTubeEmbed(draft.introVideoUrl.trim())
+    : null;
+  if (query.isPending)
     return (
-      <p className="text-sm text-accent2-primary">Could not load content.</p>
+      <p role="status" className="admin-panel">
+        Loading homepage…
+      </p>
     );
-
-  // reset to what the server saved so the form matches the live homepage
-  // (keepDirtyValues has to be switched off here or the old input sticks)
-  const onSubmit = handleSubmit((values) =>
+  if (!query.data)
+    return (
+      <div role="alert" className="admin-panel">
+        Could not load the homepage.{" "}
+        <button className="underline" onClick={() => void query.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  const submit = handleSubmit((values) =>
     save.mutate(values, {
       onSuccess: (saved) => reset(saved, { keepDirtyValues: false }),
     }),
   );
-
   return (
-    <div className="max-w-2xl">
-      <h1 className="mb-6 font-heading text-xl text-accent1-primary sm:text-2xl">
-        Homepage text
-      </h1>
-
-
-      <form
-        onSubmit={onSubmit}
-        className="flex flex-col gap-4 rounded-2xl border border-gray-150 bg-white p-5 sm:p-6"
-      >
-        {errorCount > 0 && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm text-accent2-primary"
-          >
-            Please fix the {errorCount === 1 ? "field" : `${errorCount} fields`}{" "}
-            highlighted below before saving.
-          </p>
-        )}
-        {FIELDS.map((field) => (
-          <label key={field.name} className="flex flex-col gap-1.5">
-            <span className="flex items-baseline justify-between gap-3">
-              <span className={LABEL}>{field.label}</span>
-              <CharCount value={watch(field.name)} max={field.max} />
-            </span>
-            {field.rows ? (
-              <textarea
-                {...register(field.name)}
-                rows={field.rows}
-                aria-invalid={Boolean(errors[field.name])}
-                className={`${INPUT} resize-y`}
-              />
-            ) : (
-              <input
-                {...register(field.name)}
-                aria-invalid={Boolean(errors[field.name])}
-                className={INPUT}
-              />
-            )}
-            {errors[field.name] && (
-              <p className="text-xs text-accent2-primary">
-                {errors[field.name]?.message}
-              </p>
-            )}
-          </label>
-        ))}
-
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="introVideoUrl" className={LABEL}>
-            Intro video (optional)
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="introVideoUrl"
-              {...register("introVideoUrl")}
-              placeholder="https://youtu.be/…"
-              aria-invalid={Boolean(errors.introVideoUrl)}
-              className={INPUT}
-            />
-            {videoUrl && (
-              <button
-                type="button"
-                onClick={() =>
-                  setValue("introVideoUrl", "", {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  })
-                }
-                className="shrink-0 rounded-lg border border-gray-150 px-3 text-xs font-semibold
-                  text-foreground-secondary transition-colors hover:border-accent2-primary hover:text-accent2-primary"
+    <>
+      <UnsavedChanges dirty={isDirty && !save.isPending} />
+      <div className="admin-page-heading">
+        <h1>Homepage</h1>
+        <a
+          className="admin-button secondary"
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <FiExternalLink size={14} /> View page
+        </a>
+      </div>
+      <form onSubmit={submit}>
+        <div className="admin-form-grid">
+          <fieldset disabled={save.isPending} className="min-w-0 space-y-5">
+            <legend className="sr-only">Homepage content</legend>
+            {SECTIONS.map((section, index) => (
+              <section
+                key={section.name}
+                className="admin-panel admin-form-section"
               >
-                Remove
-              </button>
-            )}
-          </div>
-
-          {errors.introVideoUrl && (
-            <p className="text-xs text-accent2-primary">
-              {errors.introVideoUrl.message}
+                <h2>
+                  <span className="admin-section-number">0{index + 1}</span>
+                  {section.name}
+                </h2>
+                {section.fields.map((field) => (
+                  <div key={field.name}>
+                    <div className="mb-2 flex items-center justify-between gap-4">
+                      <label
+                        className="admin-label mb-0"
+                        htmlFor={`home-${field.name}`}
+                      >
+                        {field.label}
+                      </label>
+                      <span className="text-[10px] tabular-nums text-foreground-secondary">
+                        {draft[field.name]?.trim().length ?? 0}/{field.max}
+                      </span>
+                    </div>
+                    {field.rows ? (
+                      <textarea
+                        id={`home-${field.name}`}
+                        {...register(field.name)}
+                        rows={field.rows}
+                        className="admin-input"
+                        aria-invalid={Boolean(errors[field.name])}
+                      />
+                    ) : (
+                      <input
+                        id={`home-${field.name}`}
+                        {...register(field.name)}
+                        className="admin-input"
+                        aria-invalid={Boolean(errors[field.name])}
+                      />
+                    )}
+                    {errors[field.name] && (
+                      <p className="mt-2 text-xs text-red-700">
+                        {errors[field.name]?.message}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </section>
+            ))}
+            <section className="admin-panel">
+              <h2 className="mb-5">
+                <span className="admin-section-number">03</span>Video
+              </h2>
+              <label className="admin-label" htmlFor="home-video">
+                YouTube link{" "}
+                <span className="font-normal text-foreground-secondary">
+                  (optional)
+                </span>
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="home-video"
+                  {...register("introVideoUrl")}
+                  className="admin-input"
+                  placeholder="https://youtu.be/…"
+                  aria-invalid={Boolean(errors.introVideoUrl)}
+                />
+                {draft.introVideoUrl && (
+                  <button
+                    type="button"
+                    className="admin-button secondary shrink-0"
+                    aria-label="Remove video"
+                    onClick={() =>
+                      setValue("introVideoUrl", "", {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                  >
+                    <FiX />
+                  </button>
+                )}
+              </div>
+              {errors.introVideoUrl && (
+                <p className="mt-2 text-xs text-red-700">
+                  {errors.introVideoUrl.message}
+                </p>
+              )}
+              {embed && (
+                <iframe
+                  title="Video preview"
+                  src={embed}
+                  className="mt-5 aspect-video w-full rounded-xl border-0"
+                  allowFullScreen
+                />
+              )}
+            </section>
+          </fieldset>
+          <aside className="admin-preview" aria-label="Homepage text preview">
+            <span className="admin-eyebrow">Preview</span>
+            <h2>{draft.heading}</h2>
+            <p className="mb-7 text-sm text-foreground-secondary">
+              {draft.subtitle}
+            </p>
+            <div className="rounded-xl bg-white p-5">
+              <h3 className="mb-3 font-heading text-base text-accent1-primary">
+                {draft.aboutHeading}
+              </h3>
+              <p className="whitespace-pre-line">{draft.aboutBody}</p>
+            </div>
+          </aside>
+        </div>
+        <div className="admin-save-bar">
+          <button
+            type="submit"
+            className="admin-button"
+            disabled={save.isPending || !isDirty}
+          >
+            <FiSave size={14} />
+            {save.isPending ? "Saving…" : "Save changes"}
+          </button>
+          <button
+            type="button"
+            className="admin-button secondary"
+            disabled={save.isPending || !isDirty}
+            onClick={() => {
+              if (window.confirm("Discard your unsaved changes?")) {
+                reset(query.data, { keepDirtyValues: false });
+                save.reset();
+              }
+            }}
+          >
+            Discard
+          </button>
+          <span className="admin-save-state" role="status">
+            {isDirty
+              ? "Unsaved changes"
+              : save.isSuccess
+                ? "Saved"
+                : "All changes saved"}
+          </span>
+          {Object.keys(errors).length > 0 && (
+            <p role="alert" className="text-xs text-red-700">
+              Check the highlighted fields.
             </p>
           )}
-          {videoEmbed && (
-            <iframe
-              src={videoEmbed}
-              title="Intro video preview"
-              loading="lazy"
-              className="mt-2 aspect-video w-full rounded-lg border-0"
-            />
+          {save.isError && (
+            <p role="alert" className="text-xs text-red-700">
+              {apiErrorMessage(save.error)}
+            </p>
           )}
         </div>
-
-        <button
-          type="submit"
-          disabled={save.isPending || !isDirty}
-          className="self-start rounded-full bg-accent1-primary px-6 py-2.5 text-xs font-semibold
-            tracking-wide text-white uppercase transition-colors hover:bg-blue-400
-            disabled:opacity-50"
-        >
-          {save.isPending ? "Saving…" : isDirty ? "Save" : "No changes"}
-        </button>
-
-        {save.isSuccess && !isDirty && (
-          <p
-            role="status"
-            className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-accent1-primary"
-          >
-            Saved.
-          </p>
-        )}
-        {save.isError && (
-          <p
-            role="alert"
-            className="rounded-lg bg-red-50 px-3 py-2 text-sm text-accent2-primary"
-          >
-            {apiErrorMessage(save.error)}
-          </p>
-        )}
       </form>
-    </div>
-  );
-}
-
-function CharCount({ value, max }: { value?: string; max: number }) {
-  const length = value?.trim().length ?? 0;
-  return (
-    <span
-      className={`text-xs tabular-nums ${
-        length > max ? "text-accent2-primary" : "text-foreground-tertiary"
-      }`}
-    >
-      {length}/{max}
-    </span>
+    </>
   );
 }

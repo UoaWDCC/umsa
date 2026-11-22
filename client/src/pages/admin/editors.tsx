@@ -1,4 +1,3 @@
-
 import CollectionEditor, { type Field } from "./CollectionEditor";
 import {
   EVENT_TAGS,
@@ -15,8 +14,8 @@ const memberFields: Field[] = [
     options: COMMITTEE_ORDER,
     optionLabels: COMMITTEE_LABELS,
   },
-  { name: "fullName", label: "Name" },
-  { name: "role", label: "Role" },
+  { name: "fullName", label: "Name", required: true },
+  { name: "role", label: "Role", required: true },
   { name: "img", label: "Photo", type: "image" },
   { name: "degree", label: "Degree" },
   { name: "ethnicity", label: "Ethnicity" },
@@ -27,9 +26,20 @@ const memberFields: Field[] = [
 ];
 
 const eventFields: Field[] = [
-  { name: "eventName", label: "Event name" },
-  { name: "eventDate", label: "Date & Time ", type: "datetime-local" },
-  { name: "eventTag", label: "Category", type: "select", options: EVENT_TAGS },
+  { name: "eventName", label: "Event name", required: true },
+  {
+    name: "eventDate",
+    label: "Date & time",
+    type: "datetime-local",
+    required: true,
+  },
+  {
+    name: "eventTag",
+    label: "Category",
+    type: "select",
+    options: EVENT_TAGS,
+    required: true,
+  },
   { name: "location", label: "Location" },
   { name: "album", label: "Photo album (past events)" },
   { name: "eventDescription", label: "Description", type: "textarea" },
@@ -38,8 +48,8 @@ const eventFields: Field[] = [
 ];
 
 const sponsorFields: Field[] = [
-  { name: "name", label: "Name" },
-  { name: "offer", label: "Offer (goes on the ticket)" },
+  { name: "name", label: "Name", required: true },
+  { name: "offer", label: "Offer (goes on the ticket)", required: true },
   { name: "logo", label: "Logo", type: "image" },
   { name: "region", label: "Area", type: "select", options: REGIONS },
   {
@@ -52,14 +62,14 @@ const sponsorFields: Field[] = [
 ];
 
 const galleryFields: Field[] = [
-  { name: "caption", label: "Caption" },
-  { name: "album", label: "Album" },
+  { name: "caption", label: "Caption", required: true },
+  { name: "album", label: "Album", required: true },
   { name: "src", label: "Photo", type: "image" },
 ];
 
 const faqFields: Field[] = [
-  { name: "question", label: "Question" },
-  { name: "answer", label: "Answer", type: "textarea" },
+  { name: "question", label: "Question", required: true },
+  { name: "answer", label: "Answer", type: "textarea", required: true },
 ];
 
 export const TeamEditor = () => (
@@ -91,6 +101,7 @@ export const SponsorsEditor = () => (
     fields={sponsorFields}
     primary="name"
     secondary="region"
+    thumb="logo"
   />
 );
 

@@ -1,89 +1,66 @@
-// template for future CMS pages:
-// -> read with a query, prefill the form using react-hook-form, write with mutation
 import AdminList from "../../components/AdminList";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { FiSend } from "react-icons/fi";
+import { api, apiErrorMessage } from "../../lib/api";
 
-interface EmailFormData {
-  to: string;
-  subject: string;
-  message: string;
-}
-
-const createEmail = async (formData: EmailFormData) => {
-  const info = await fetch("/api/admin/send-invite", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formData),
-  });
-
-  if (!info.ok) throw new Error("Failed to send email");
-  return info.json();
-};
-
-// can copy format for events / gallery / team editors
 export default function AdminAdder() {
-  const queryClient = useQueryClient();
-
-  // hard coded link and subject for now
-  const [formValues, setFormValues] = useState<EmailFormData>({
-    to: "",
-    subject: "UMSA Admin Adder Request",
-    message: "https://www.linkedin.com/in/terrence-wu-5657a0376/",
+  const [email, setEmail] = useState("");
+  const invitation = useMutation({
+    mutationFn: (to: string) => api.post("/admin/send-invite", { to }),
   });
-
-  const mutation = useMutation({
-    mutationFn: createEmail,
-    onSuccess: () => {
-      // lowkey just for the future when we have admin list
-      queryClient.invalidateQueries({ queryKey: ["AdminList"] });
-      alert("Terrence is the GOAT");
-    },
-    onError: () => {
-      alert("Terrence sucks at coding (but hes goated at TFT)");
-    },
-  });
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormValues((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    mutation.mutate(formValues);
-  };
-
   return (
     <>
-      <div className=" flex flex-col pb-10 border-b-2 w-full">
-        <h1 className="text-2xl font-bold mb-5">Add a New Admin</h1>
-
-        <form onSubmit={handleSubmit}>
-          <div>
-            <input
-              type="email"
-              value={formValues.to}
-              placeholder="Email:"
-              onChange={handleChange}
-              name="to"
-              className="bg-gray-500 pl-5 pr-15 py-2 rounded-xl"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="bg-accent1-primary p-3 px-10 mt-5 rounded-2xl"
-          >
-            {mutation.isPending ? "Sending..." : "Submit"}
-          </button>
-        </form>
+      <div className="admin-page-heading">
+        <h1>Admin accounts</h1>
       </div>
-
+      <section className="admin-panel mb-7">
+        <h2 className="mb-5">Invite an admin</h2>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            invitation.mutate(email.trim());
+          }}
+        >
+          <label htmlFor="admin-invite-email" className="admin-label">
+            Email address
+          </label>
+          <div className="flex flex-wrap items-start gap-3">
+            <input
+              id="admin-invite-email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              disabled={invitation.isPending}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                invitation.reset();
+              }}
+              className="admin-input max-w-md"
+              placeholder="name@example.com"
+            />
+            <button
+              type="submit"
+              className="admin-button"
+              disabled={invitation.isPending}
+            >
+              <FiSend size={14} />
+              {invitation.isPending ? "Sending…" : "Send invitation"}
+            </button>
+          </div>
+          {invitation.isSuccess && (
+            <p role="status" className="mt-4 text-sm">
+              Invitation sent to {email}.
+            </p>
+          )}
+          {invitation.isError && (
+            <p role="alert" className="mt-4 text-sm text-red-700">
+              {apiErrorMessage(invitation.error)}
+            </p>
+          )}
+        </form>
+      </section>
       <AdminList />
     </>
   );

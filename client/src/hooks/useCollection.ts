@@ -19,8 +19,10 @@ export function useCollection<T>(name: Collection) {
 function useInvalidate(name: Collection) {
   const queryClient = useQueryClient();
   return {
-    onSuccess: () =>
+    onSuccess: () => Promise.all([
       queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+      queryClient.invalidateQueries({ queryKey: ["admin", "summary"] }),
+    ]),
     onError: (err: unknown) => {
       if (isAxiosError(err) && err.response?.status === 401) {
         queryClient.setQueryData(ME_KEY, null);

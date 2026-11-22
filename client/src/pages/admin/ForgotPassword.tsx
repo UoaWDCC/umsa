@@ -2,65 +2,88 @@ import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import { useResetPassword } from "../../hooks/useAuth";
 import { apiErrorMessage } from "../../lib/api";
+import AuthPage from "../../components/admin/AuthPage";
 
-interface INewPassword {
-  newPassword: string;
-}
-
-// same rules as change password and create admin account:
-// at least 1 letter, digit and special character, minimum 10 characters
-const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/;
-
+type Values = { newPassword: string; confirmation: string };
 export default function ForgotPassword() {
+  const reset = useResetPassword();
+  const navigate = useNavigate();
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors },
-  } = useForm<INewPassword>();
-
-  const resetPassword = useResetPassword();
-  const navigate = useNavigate();
-
-  // the token comes from the reset email link (?token=...)
-  const params = new URLSearchParams(window.location.search);
-  const token = params.get("token") ?? "";
-
+  } = useForm<Values>();
+  const token = new URLSearchParams(window.location.search).get("token") ?? "";
   return (
-    <form
-      onSubmit={handleSubmit((values) =>
-        resetPassword.mutate(
-          { token, newPassword: values.newPassword },
-          // password changed, send them to log in with it
-          { onSuccess: () => navigate("/admin/login") },
-        ),
-      )}
-    >
-      <p>
-        Requirements: At least 1 letter, digit and special character and at
-        least 10 characters
-      </p>
-      <input
-        type="password"
-        placeholder="New Password:"
-        className="bg-accent1-primary px-4 py-3"
-        {...register("newPassword", {
-          required: "A new password is required",
-          pattern: {
-            value: passwordRegex,
-            message: "Invalid password format",
-          },
-        })}
-      />
-      <button
-        disabled={resetPassword.isPending}
-        className="bg-accent1-primary p-4 py-3 mx-5"
+    <AuthPage title="New password">
+      <form
+        className="admin-form-section"
+        onSubmit={handleSubmit((values) =>
+          reset.mutate(
+            { token, newPassword: values.newPassword },
+            { onSuccess: () => navigate("/admin/login", { replace: true }) },
+          ),
+        )}
       >
-        {resetPassword.isPending ? "Saving..." : "Submit"}
-      </button>
-
-      {errors.newPassword && <p>{errors.newPassword.message}</p>}
-      {resetPassword.isError && <p>{apiErrorMessage(resetPassword.error)}</p>}
-      {resetPassword.isSuccess && <p>{resetPassword.data.message}</p>}
-    </form>
+        <div>
+          <label className="admin-label" htmlFor="reset-password">
+            New password
+          </label>
+          <input
+            id="reset-password"
+            type="password"
+            autoComplete="new-password"
+            className="admin-input"
+            {...register("newPassword", {
+              required: "Enter a new password",
+              maxLength: {
+                value: 72,
+                message: "Use no more than 72 characters",
+              },
+              pattern: {
+                value: /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/,
+                message:
+                  "Use at least 10 characters, including a letter, number and special character",
+              },
+            })}
+          />
+          {errors.newPassword && (
+            <p className="mt-2 text-xs text-red-700">
+              {errors.newPassword.message}
+            </p>
+          )}
+        </div>
+        <div>
+          <label className="admin-label" htmlFor="reset-confirmation">
+            Confirm new password
+          </label>
+          <input
+            id="reset-confirmation"
+            type="password"
+            autoComplete="new-password"
+            className="admin-input"
+            {...register("confirmation", {
+              required: "Confirm your password",
+              validate: (value) =>
+                value === getValues("newPassword") || "Passwords do not match",
+            })}
+          />
+          {errors.confirmation && (
+            <p className="mt-2 text-xs text-red-700">
+              {errors.confirmation.message}
+            </p>
+          )}
+        </div>
+        <button className="admin-button" disabled={reset.isPending}>
+          {reset.isPending ? "Saving…" : "Save password"}
+        </button>
+        {reset.isError && (
+          <p role="alert" className="text-sm text-red-700">
+            {apiErrorMessage(reset.error)}
+          </p>
+        )}
+      </form>
+    </AuthPage>
   );
 }

@@ -2,7 +2,6 @@ import * as React from "react";
 import * as ReactDOM from "react-dom/client";
 import {
   createBrowserRouter,
-  Navigate,
   RouterProvider,
 } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -26,6 +25,7 @@ import NotFound from "./pages/NotFound";
 
 import {
   AdminLayout,
+  AdminOverview,
   AdminLogin,
   EventsEditor,
   FaqEditor,
@@ -57,15 +57,15 @@ const router = createBrowserRouter([
       { path: "contact", element: <Contact /> },
       { path: "sponsors", element: <Sponsors /> },
       { path: "about", element: <About /> },
-      {
-        path: "create-admin-account",
-        element: <CreateAdminAccount />,
-        loader: createAdminAccountLoader,
-      },
       { path: "*", element: <NotFound /> },
     ],
   },
   /* admin routes live OUTSIDE RootLayout so they don't get the public navbar/footer */
+  {
+    path: "/create-admin-account",
+    element: <CreateAdminAccount />,
+    loader: createAdminAccountLoader,
+  },
   {
     path: "/admin/login",
     element: <AdminLogin />,
@@ -79,7 +79,7 @@ const router = createBrowserRouter([
     path: "/admin",
     element: <AdminLayout />,
     children: [
-      { index: true, element: <Navigate to="/admin/home-content" replace /> },
+      { index: true, element: <AdminOverview /> },
       { path: "home-content", element: <HomeContentEditor /> },
       { path: "settings", element: <SiteSettingsEditor /> },
       { path: "events", element: <EventsEditor /> },

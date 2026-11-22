@@ -1,5 +1,5 @@
-import { useBlocker } from "react-router-dom";
-import { useEffect, useState } from "react";
+import UnsavedChanges from "../../components/admin/UnsavedChanges";
+import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,8 +14,7 @@ import {
 import { apiErrorMessage } from "../../lib/api";
 import ImageUploadField from "../../components/admin/ImageUploadField";
 
-const INPUT =
-  "min-w-0 w-full rounded-lg border border-gray-150 bg-white px-3 py-2.5 text-sm focus:outline-accent1-primary";
+const INPUT = "admin-input";
 const IMAGES = [
   ["logo", "Navigation logo"],
   ["footerLogo", "Footer logo"],
@@ -62,19 +61,8 @@ export default function SiteSettingsEditor() {
     values: query.data,
     resetOptions: { keepDirtyValues: true },
   });
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      isDirty && currentLocation.pathname !== nextLocation.pathname,
-  );
   const draft = watch();
   const busy = uploads.size > 0 || save.isPending;
-  useEffect(() => {
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (isDirty) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [isDirty]);
 
   if (query.isPending) return <p role="status">Loading site settings…</p>;
   if (!query.data)
@@ -105,35 +93,8 @@ export default function SiteSettingsEditor() {
       <h1 className="mb-6 font-heading text-2xl text-accent1-primary">
         Site settings
       </h1>
-      
-      {blocker.state === "blocked" && (
-        <div
-          role="alertdialog"
-          aria-label="Unsaved changes"
-          className="fixed inset-0 z-[100] grid place-items-center bg-black/40 p-6"
-        >
-          <div className="max-w-sm rounded-2xl bg-white p-6 shadow-xl">
-            <p className="font-semibold">Discard your unsaved changes?</p>
-            
-            <div className="mt-5 flex gap-4">
-              <button
-                type="button"
-                onClick={() => blocker.reset()}
-                className="rounded-full bg-accent1-primary px-4 py-2 text-white"
-              >
-                Keep editing
-              </button>
-              <button
-                type="button"
-                onClick={() => blocker.proceed()}
-                className="underline"
-              >
-                Discard and leave
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+
+      <UnsavedChanges dirty={isDirty && !save.isPending} />
       <form onSubmit={onSubmit}>
         <div
           className="mb-5 flex flex-wrap gap-2"
@@ -156,15 +117,12 @@ export default function SiteSettingsEditor() {
             Check the highlighted fields. Some may be in another section.
           </p>
         )}
-        <fieldset
-          disabled={busy}
-          className="min-w-0 rounded-2xl border border-gray-150 bg-white p-5 sm:p-7 disabled:opacity-75"
-        >
+        <fieldset disabled={busy} className="admin-panel disabled:opacity-75">
           <legend className="sr-only">Website settings</legend>
           {section === "Branding" && (
             <div className="space-y-8">
               <div>
-                <h2 className="mb-4 text-lg font-semibold">Colours</h2>
+                <h2 className="admin-settings-heading mb-4">Colours</h2>
                 <div className="grid gap-4 sm:grid-cols-3">
                   {COLOURS.map(([name, label]) => (
                     <label key={name} className="space-y-2">
@@ -214,7 +172,6 @@ export default function SiteSettingsEditor() {
                     Colour preview
                   </span>
                 </div>
-                
               </div>
               <div className="grid gap-7 sm:grid-cols-2">
                 {IMAGES.map(([name, label]) => (
@@ -265,7 +222,6 @@ export default function SiteSettingsEditor() {
           )}
           {section === "Links" && (
             <div className="space-y-5">
-              
               {LINKS.map(([name, label]) => (
                 <label key={name} className="block space-y-2">
                   <span className="text-sm font-medium">{label}</span>
@@ -297,7 +253,7 @@ export default function SiteSettingsEditor() {
             </div>
           )}
         </fieldset>
-        <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-gray-150 bg-white p-4 shadow-sm">
+        <div className="admin-save-bar">
           <button
             type="submit"
             disabled={busy || !isDirty}

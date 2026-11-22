@@ -1,3 +1,4 @@
+import summaryRoutes from "./routes/admin/summary.js";
 import { siteSettingsRoutes, adminSiteSettingsRoutes } from "./routes/siteSettings.js";
 import express from "express";
 import cors from "cors";
@@ -58,6 +59,7 @@ app.use("/api/verify-invite", verifyTokenRoutes);
 app.use("/api/invite", adminCreateRoutes);
 // every /api/admin/* route below requires a logged-in admin account
 app.use("/api/admin", requireAdmin);
+app.use("/api/admin/summary", summaryRoutes);
 app.use("/api/admin/settings", adminSiteSettingsRoutes);
 app.use("/api/admin", adminCollections);
 app.use("/api/admin/content", adminContentRoutes);

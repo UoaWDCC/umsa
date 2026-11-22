@@ -1,140 +1,195 @@
-import { useState } from "react";
-import { Link, Navigate, NavLink, Outlet } from "react-router-dom";
-import type { IconType } from "react-icons";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   FiCalendar,
   FiExternalLink,
+  FiGrid,
   FiHelpCircle,
   FiHome,
   FiImage,
   FiLogOut,
   FiMenu,
+  FiSettings,
   FiTag,
   FiUsers,
   FiX,
 } from "react-icons/fi";
 import { useLogout, useMe } from "../hooks/useAuth";
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 import logo from "../assets/brand/umsa-logo.png";
+import "../admin.css";
 
-// Adding an admin page = one entry here + one route in main.tsx.
-const MENU: { to: string; label: string; Icon: IconType }[] = [
-  { to: "/admin/home-content", label: "Homepage text", Icon: FiHome },
-  { to: "/admin/settings", label: "Site settings", Icon: FiTag },
-  { to: "/admin/events", label: "Events", Icon: FiCalendar },
-  { to: "/admin/team", label: "Team members", Icon: FiUsers },
-  { to: "/admin/sponsors", label: "Sponsors", Icon: FiTag },
-  { to: "/admin/gallery", label: "Gallery", Icon: FiImage },
-  { to: "/admin/faqs", label: "FAQs", Icon: FiHelpCircle },
-  { to: "/admin/admin-adder", label: "Admin accounts", Icon: FiUsers },
+const GROUPS = [
+  {
+    label: "Website",
+    items: [
+      { to: "/admin", label: "Overview", Icon: FiGrid },
+      { to: "/admin/home-content", label: "Homepage", Icon: FiHome },
+      { to: "/admin/events", label: "Events", Icon: FiCalendar },
+      { to: "/admin/team", label: "Team", Icon: FiUsers },
+      { to: "/admin/sponsors", label: "Sponsors", Icon: FiTag },
+      { to: "/admin/gallery", label: "Gallery", Icon: FiImage },
+      { to: "/admin/faqs", label: "FAQs", Icon: FiHelpCircle },
+    ],
+  },
+  {
+    label: "Manage",
+    items: [
+      { to: "/admin/settings", label: "Site settings", Icon: FiSettings },
+      { to: "/admin/admin-adder", label: "Admin accounts", Icon: FiUsers },
+    ],
+  },
 ];
 
 export default function AdminLayout() {
-  const { data: me, isPending } = useMe();
+  const me = useMe();
   const logout = useLogout();
+  const settings = useSiteAppearance();
+  const location = useLocation();
   const [navOpen, setNavOpen] = useState(false);
-
-  if (isPending) {
+  const toggle = useRef<HTMLButtonElement>(null);
+  const current =
+    GROUPS.flatMap((group) => group.items).find(
+      (item) => item.to === location.pathname,
+    )?.label ?? "Admin account";
+  useEffect(() => {
+    document.title = `${current} | UMSA Admin`;
+    document.getElementById("admin-main")?.focus({ preventScroll: true });
+  }, [location.pathname, current]);
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && navOpen) {
+        setNavOpen(false);
+        toggle.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [navOpen]);
+  if (me.isPending)
     return (
-      <div className="grid min-h-screen place-items-center bg-background-secondary text-sm text-foreground-secondary">
+      <div className="admin-console admin-auth-status" role="status">
         Checking login…
       </div>
     );
-  }
+  if (me.isError)
+    return (
+      <div className="admin-console admin-auth-status">
+        <p role="alert">Could not check your session.</p>
+        <button className="admin-button" onClick={() => void me.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  if (!me.data) return <Navigate to="/admin/login" replace />;
 
-  if (!me) return <Navigate to="/admin/login" replace />;
-
-  const nav = (
+  const navigation = (
     <>
-      <nav className="flex flex-1 flex-col gap-1">
-        {MENU.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            onClick={() => setNavOpen(false)}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
-                isActive
-                  ? "bg-accent1-primary font-semibold text-white"
-                  : "text-foreground-secondary hover:bg-blue-50 hover:text-accent1-primary"
-              }`
-            }
-          >
-            <Icon size={16} className="shrink-0" />
-            {label}
-          </NavLink>
-        ))}
-      </nav>
-
-      <div className="mt-4 space-y-1 border-t border-gray-150 pt-4">
+      {GROUPS.map((group) => (
+        <div key={group.label} className="admin-nav-group">
+          <p className="admin-eyebrow">{group.label}</p>
+          <nav aria-label={group.label}>
+            {group.items.map(({ to, label, Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end
+                onClick={() => setNavOpen(false)}
+                className={({ isActive }) =>
+                  `admin-nav-link ${isActive ? "is-active" : ""}`
+                }
+              >
+                <Icon size={17} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      ))}
+      <div className="admin-sidebar-bottom">
         <Link
-          to="/"
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-foreground-secondary
-            transition-colors hover:bg-blue-50 hover:text-accent1-primary"
+          to={`/admin/admins/${encodeURIComponent(me.data.email)}`}
+          onClick={() => setNavOpen(false)}
+          className="admin-account-link"
         >
-          <FiExternalLink size={16} className="shrink-0" /> View site
+          <span className="admin-avatar">{me.data.email[0].toUpperCase()}</span>
+          <span>
+            <strong>My account</strong>
+            <small>{me.data.email}</small>
+          </span>
         </Link>
         <button
           onClick={() => logout.mutate()}
           disabled={logout.isPending}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm
-            text-accent2-primary transition-colors hover:bg-red-50 disabled:opacity-50"
+          className="admin-signout"
         >
-          <FiLogOut size={16} className="shrink-0" />
+          <FiLogOut size={16} />
           {logout.isPending ? "Logging out…" : "Log out"}
         </button>
+        {logout.isError && (
+          <p role="alert" className="admin-error">
+            Could not log out. Try again.
+          </p>
+        )}
       </div>
     </>
   );
-
   return (
-    <div className="min-h-screen bg-background-secondary lg:flex">
-
-      <div className="flex items-center justify-between border-b border-gray-150 bg-white px-4 py-3 lg:hidden">
-        <span className="flex items-center gap-2">
-          <img src={logo} alt="" className="h-8 w-8 object-contain" />
-          <span className="font-heading text-base text-accent1-primary">
-            UMSA Admin
+    <div className="admin-console">
+      <a href="#admin-main" className="admin-skip">
+        Skip to content
+      </a>
+      <aside className="admin-sidebar">
+        <Link to="/admin" className="admin-brand">
+          <img src={settings.logo || logo} alt="" />
+          <span>
+            UMSA<span>Admin console</span>
           </span>
-        </span>
-        <button
-          onClick={() => setNavOpen((v) => !v)}
-          aria-label={navOpen ? "Close menu" : "Open menu"}
-          className="text-accent1-primary"
-        >
-          {navOpen ? <FiX size={22} /> : <FiMenu size={22} />}
-        </button>
-      </div>
-
-      {navOpen && (
-        <div className="flex flex-col border-b border-gray-150 bg-white p-4 lg:hidden">
-          {nav}
-        </div>
-      )}
-
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-gray-150 bg-white p-4 lg:sticky lg:top-0 lg:flex lg:h-screen">
-        <div className="mb-6 flex items-center gap-3 px-1">
-          <img
-            src={logo}
-            alt=""
-            className="h-10 w-10 shrink-0 object-contain"
-          />
-          <div className="min-w-0">
-            <p className="font-heading text-base leading-tight text-accent1-primary">
-              UMSA Admin
-            </p>
-            <p className="truncate text-xs text-foreground-tertiary">
-              {me.email}
-            </p>
-          </div>
-        </div>
-        {nav}
+        </Link>
+        {navigation}
       </aside>
-
-      <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-10">
-        <div className="mx-auto max-w-4xl">
-          <Outlet />
-        </div>
-      </main>
+      <div className="admin-workspace">
+        <header className="admin-topbar">
+          <div className="flex items-center gap-3">
+            <button
+              ref={toggle}
+              type="button"
+              className="admin-menu-toggle"
+              aria-label={navOpen ? "Close menu" : "Open menu"}
+              aria-expanded={navOpen}
+              aria-controls="admin-mobile-nav"
+              onClick={() => setNavOpen(!navOpen)}
+            >
+              {navOpen ? <FiX size={22} /> : <FiMenu size={22} />}
+            </button>
+            <span className="admin-breadcrumb">
+              UMSA <span>/</span> <strong>{current}</strong>
+            </span>
+          </div>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="admin-site-link"
+          >
+            View website <FiExternalLink size={14} />
+          </a>
+        </header>
+        {navOpen && (
+          <div id="admin-mobile-nav" className="admin-mobile-nav">
+            {navigation}
+          </div>
+        )}
+        <main id="admin-main" tabIndex={-1} className="admin-main">
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <Outlet />
+          </Suspense>
+        </main>
+        <footer className="admin-console-footer">
+          <span>UMSA · Website management</span>
+          <span aria-hidden="true">✦</span>
+        </footer>
+      </div>
     </div>
   );
 }

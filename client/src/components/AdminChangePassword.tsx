@@ -1,100 +1,122 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { api, apiErrorMessage } from "../lib/api";
 
-interface IPassword {
+type PasswordValues = {
   currentPassword: string;
   newPassword: string;
-}
-
+  confirmation: string;
+};
 export default function AdminPasswordForm() {
-  const [message, setMessage] = useState("");
-  const [isError, setIsError] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const {
     register,
     handleSubmit,
-    formState: { errors },
-  } = useForm<IPassword>();
-
-  // requires at least 1 special character, digit and letter
-  // mininmum length of 10 characters
-  const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/;
-
-  const changePassword = async (data: IPassword) => {
-    // note to self: set up api route like this so in future
-    // other things can be changed using same router e.g. email
-    const response = await fetch("/api/admin/auth/password", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        currentPassword: data.currentPassword,
-        newPassword: data.newPassword,
-      }),
-    });
-
-    const body = await response.json();
-
-    if (!response.ok) {
-      setIsError(true);
-      setMessage(body.error.message);
-    } else {
-      setIsError(false);
-      setMessage(body.message);
+    getValues,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<PasswordValues>();
+  const submit = handleSubmit(async ({ currentPassword, newPassword }) => {
+    setError("");
+    setSaved(false);
+    try {
+      await api.put("/admin/auth/password", { currentPassword, newPassword });
+      reset();
+      setSaved(true);
+    } catch (error) {
+      setError(apiErrorMessage(error));
     }
-  };
-
+  });
   return (
-    <>
-      <form
-        className="flex flex-col gap-5 mt-10 "
-        onSubmit={handleSubmit(changePassword)}
-      >
-        <p>
-          Enter your current password and the password you want to change it to
-        </p>
-        <p>
-          Requirements: At least 1 letter, digit and special character and at
-          least 10 characters
-        </p>
+    <form
+      className="admin-form-section max-w-md"
+      onSubmit={submit}
+      onChange={() => {
+        setSaved(false);
+        setError("");
+      }}
+    >
+      <div>
+        <label className="admin-label" htmlFor="current-password">
+          Current password
+        </label>
         <input
+          id="current-password"
+          className="admin-input"
           type="password"
-          placeholder="Enter Current Password:"
-          className="bg-accent1-primary p-3 border-2"
+          autoComplete="current-password"
           {...register("currentPassword", {
-            required: "The current password is required",
-            pattern: {
-              value: passwordRegex,
-              message: "Invalid password format",
-            },
-            // old server message is stale once the password changes
-            onChange: () => setMessage(""),
+            required: "Enter your current password",
           })}
-          style={{
-            borderColor: errors.currentPassword ? "red" : "initial",
-          }}
         />
+        {errors.currentPassword && (
+          <p className="mt-2 text-xs text-red-700">
+            {errors.currentPassword.message}
+          </p>
+        )}
+      </div>
+      <div>
+        <label className="admin-label" htmlFor="new-password">
+          New password
+        </label>
         <input
+          id="new-password"
+          className="admin-input"
           type="password"
-          placeholder="Enter New Password:"
-          className="bg-accent1-primary p-3 border-2"
+          autoComplete="new-password"
           {...register("newPassword", {
-            required: "A new password is required",
+            required: "Enter a new password",
             pattern: {
-              value: passwordRegex,
-              message: "Invalid password format",
+              value: /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{10,}$/,
+              message:
+                "Use at least 10 characters, including a letter, number and special character",
             },
-            // old server message is stale once the password changes
-            onChange: () => setMessage(""),
+            maxLength: { value: 72, message: "Use no more than 72 characters" },
           })}
-          style={{
-            borderColor: errors.newPassword ? "red" : "initial",
-          }}
         />
-        <button className="bg-accent1-primary p-4 hover:cursor-pointer">
-          Submit
+        {errors.newPassword && (
+          <p className="mt-2 text-xs text-red-700">
+            {errors.newPassword.message}
+          </p>
+        )}
+      </div>
+      <div>
+        <label className="admin-label" htmlFor="confirm-password">
+          Confirm new password
+        </label>
+        <input
+          id="confirm-password"
+          className="admin-input"
+          type="password"
+          autoComplete="new-password"
+          {...register("confirmation", {
+            required: "Confirm your new password",
+            validate: (value) =>
+              value === getValues("newPassword") || "Passwords do not match",
+          })}
+        />
+        {errors.confirmation && (
+          <p className="mt-2 text-xs text-red-700">
+            {errors.confirmation.message}
+          </p>
+        )}
+      </div>
+      <div>
+        <button className="admin-button" disabled={isSubmitting}>
+          {isSubmitting ? "Saving…" : "Change password"}
         </button>
-      </form>
-
-      {message && <p style={{ color: isError ? "red" : "green" }}>{message}</p>}
-    </>
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="text-sm">
+          Password changed.
+        </p>
+      )}
+    </form>
   );
 }

@@ -1,38 +1,35 @@
-import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { FiArrowLeft } from "react-icons/fi";
 import { useMe } from "../../hooks/useAuth";
-import AdminPasswordForm from "../../components/AdminChangePassword.tsx";
+import AdminPasswordForm from "../../components/AdminChangePassword";
 
 export default function AdminDetails() {
-  const params = useParams();
-  const admin = params.adminEmail ?? "";
-  const currentUser = useMe().data;
-  const [changePassword, setChangePassword] = useState(false);
-
-  const showChangePassword = () => {
-    setChangePassword(true);
-  };
-
+  const email = useParams().adminEmail ?? "";
+  const user = useMe().data;
   return (
     <>
-      <div className="p-5 gap-10">
-        <div>
-          <h1 className="text-2xl">{admin} Details</h1>
-        </div>
-
-        <div>
-          {!changePassword && currentUser?.email === admin && (
-            <button
-              onClick={showChangePassword}
-              className="hover:cursor-pointer"
-            >
-              Change Password
-            </button>
-          )}
-
-          {changePassword && <AdminPasswordForm />}
-        </div>
+      <Link
+        className="mb-6 inline-flex items-center gap-2 text-xs text-foreground-secondary"
+        to="/admin/admin-adder"
+      >
+        <FiArrowLeft /> All admins
+      </Link>
+      <div className="admin-page-heading">
+        <h1>Admin account</h1>
       </div>
+      <section className="admin-panel max-w-2xl">
+        <p className="mb-7 break-all text-sm font-semibold">{email}</p>
+        {user?.email === email ? (
+          <>
+            <h2 className="mb-6">Change password</h2>
+            <AdminPasswordForm />
+          </>
+        ) : (
+          <p className="text-sm text-foreground-secondary">
+            Only this admin can change their password.
+          </p>
+        )}
+      </section>
     </>
   );
 }

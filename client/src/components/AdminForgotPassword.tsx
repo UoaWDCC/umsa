@@ -2,41 +2,49 @@ import { useForm } from "react-hook-form";
 import { useForgotPassword } from "../hooks/useAuth";
 import { apiErrorMessage } from "../lib/api";
 
-interface IResetPassword {
-  email: string;
-}
-
 export default function AdminForgotPassword() {
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<IResetPassword>();
-  const password = useForgotPassword();
+  } = useForm<{ email: string }>();
+  const reset = useForgotPassword();
   return (
-    <>
-      <form
-        className="mt-10 flex flex-col gap-5"
-        onSubmit={handleSubmit((values) =>
-          password.mutate({ to: values.email }),
-        )}
-      >
-        <p>Enter your email to reset your password</p>
+    <form
+      className="admin-form-section"
+      onSubmit={handleSubmit((values) => reset.mutate({ to: values.email }))}
+    >
+      <div>
+        <label className="admin-label" htmlFor="reset-email">
+          Email address
+        </label>
         <input
-          type="text"
-          placeholder="Email:"
-          className="bg-accent1-primary p-3 border-2"
+          id="reset-email"
+          type="email"
+          autoComplete="email"
+          className="admin-input"
           {...register("email", {
-            required:
-              "To reset your password, please enter the email associated with the account.",
+            required: "Enter your email address",
+            onChange: () => reset.reset(),
           })}
         />
-        <button className="bg-accent1-primary p-3">Submit</button>
-        {password.isPending && <p>Sending...</p>}
-        {password.isSuccess && <p>{password.data.message}</p>}
-        {password.isError && <p>{apiErrorMessage(password.error)}</p>}
-        {errors.email && <p>{errors.email.message}</p>}
-      </form>
-    </>
+        {errors.email && (
+          <p className="mt-2 text-xs text-red-700">{errors.email.message}</p>
+        )}
+      </div>
+      <button className="admin-button" disabled={reset.isPending}>
+        {reset.isPending ? "Sending…" : "Send reset link"}
+      </button>
+      {reset.isSuccess && (
+        <p role="status" className="text-sm">
+          {reset.data.message}
+        </p>
+      )}
+      {reset.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {apiErrorMessage(reset.error)}
+        </p>
+      )}
+    </form>
   );
 }
