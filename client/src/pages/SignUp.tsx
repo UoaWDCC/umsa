@@ -3,9 +3,10 @@ import PageHeader from "../components/ui/PageHeader";
 import Reveal from "../components/ui/Reveal";
 import Button from "../components/ui/Button";
 
-import { MEMBERSHIP_FORM_URL } from "../lib/siteLinks";
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 
 export default function SignUp() {
+  const settings = useSiteAppearance();
   useEffect(() => {
     document.title = "Sign Up | UMSA";
   }, []);
@@ -24,7 +25,7 @@ export default function SignUp() {
               Complete the UMSA Google Form for membership details and
               registration. Membership is managed through that form.
             </p>
-            <Button href={MEMBERSHIP_FORM_URL}>Open membership form</Button>
+            <Button href={settings.membershipUrl}>Open membership form</Button>
           </section>
         </Reveal>
       </div>

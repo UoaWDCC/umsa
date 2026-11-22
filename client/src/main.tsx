@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import RootLayout from "./layouts/RootLayout";
 import App from "./App";
 import "./index.css";
+import SiteAppearance from "./components/SiteAppearance";
 
 {
   /* page imports */
@@ -30,6 +31,7 @@ import {
   FaqEditor,
   GalleryEditor,
   HomeContentEditor,
+  SiteSettingsEditor,
   SponsorsEditor,
   TeamEditor,
 } from "./lazyRoutes";
@@ -79,6 +81,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/admin/home-content" replace /> },
       { path: "home-content", element: <HomeContentEditor /> },
+      { path: "settings", element: <SiteSettingsEditor /> },
       { path: "events", element: <EventsEditor /> },
       { path: "team", element: <TeamEditor /> },
       { path: "sponsors", element: <SponsorsEditor /> },
@@ -97,6 +100,7 @@ const queryClient = new QueryClient({
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
+      <SiteAppearance />
       <RouterProvider router={router} />
     </QueryClientProvider>
   </React.StrictMode>,

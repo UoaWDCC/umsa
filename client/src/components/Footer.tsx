@@ -1,5 +1,6 @@
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 import { Link } from "react-router-dom";
-import { FaFacebookF, FaInstagram } from "react-icons/fa";
+import { FaFacebookF, FaInstagram, FaTiktok } from "react-icons/fa";
 import logo from "../assets/about-us/badge.svg";
 import footerWave from "../assets/about-us/Vector 27.svg";
 
@@ -15,23 +16,23 @@ const RIGHT_LINKS = [
   { to: "/contact", label: "Contact Us" },
 ];
 
-const SOCIALS = [
-  { href: "https://www.facebook.com/umsanz/", Icon: FaFacebookF, label: "Facebook" },
-  { href: "https://www.instagram.com/umsanz/", Icon: FaInstagram, label: "Instagram" },
-];
-
 const LINK =
   "block font-heading text-[13px] tracking-[0.1em] uppercase transition-opacity " +
   "hover:opacity-70 md:text-base";
 
 export default function Footer() {
+  const settings = useSiteAppearance();
+  const SOCIALS = [
+    { href: settings.facebook, Icon: FaFacebookF, label: "Facebook" },
+    { href: settings.instagram, Icon: FaInstagram, label: "Instagram" },
+    { href: settings.tiktok, Icon: FaTiktok, label: "TikTok" },
+  ].filter(social => social.href);
   return (
     <footer className="relative mt-24 bg-accent1-primary pt-12 pb-14 text-white">
-      <img
-        src={footerWave}
-        alt=""
+      <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-full h-10 w-full object-cover object-top"
+        className="pointer-events-none absolute inset-x-0 bottom-full h-10 w-full bg-accent1-primary"
+        style={{ maskImage: `url("${footerWave}")`, maskSize: "100% 100%", maskRepeat: "no-repeat" }}
       />
       <div
         className="mx-auto grid max-w-5xl items-center gap-8 px-6
@@ -50,7 +51,7 @@ export default function Footer() {
           aria-label="UMSA home"
           className="justify-self-start md:justify-self-center"
         >
-          <img src={logo} alt="" className="w-28 md:w-40" />
+          <img src={settings.footerLogo || logo} alt="" className="w-28 md:w-40" />
         </Link>
 
         <div className="space-y-2">

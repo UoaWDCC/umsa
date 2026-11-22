@@ -1,3 +1,4 @@
+import { useSiteAppearance } from "./hooks/useSiteSettings";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -22,6 +23,7 @@ const HERO_FOOT =
   "Non-profit Malaysian student-run club affiliated with the University of Auckland, New Zealand.";
 
 function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
+  const settings = useSiteAppearance();
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const mascotY = useTransform(scrollY, [0, 600], [0, reduced ? 0 : 70]);
@@ -66,7 +68,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
 
         <div className="relative mt-2 flex flex-col items-center gap-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-stretch md:gap-6">
           <motion.img
-            src={mascotSit}
+            src={settings.mascotSit || mascotSit}
             alt=""
             style={{ y: mascotY }}
             className="pointer-events-none mx-auto w-32 sm:w-44 md:col-start-2 md:row-start-1 md:w-60"
@@ -100,7 +102,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.55 }}
           >
-            {HERO_FOOT}
+            {settings.heroFootnote || HERO_FOOT}
           </motion.p>
         </div>
       </div>
@@ -185,6 +187,7 @@ function TeamPreview() {
 }
 
 export default function App() {
+  const settings = useSiteAppearance();
   const { data: content, isPending, isFetching, refetch } = useHomeContent();
   const {
     data: events,
@@ -238,8 +241,8 @@ export default function App() {
 
       <Reveal from="scale">
         <Photo
-          src={heroPhoto}
-          alt="UMSA members posing on a staircase"
+          src={settings.heroImage || heroPhoto}
+          alt={settings.heroImageAlt}
           priority
           // the banner is much wider than the photo, so bias the crop upward
           // to keep the faces in frame instead of the stairs
@@ -287,7 +290,7 @@ export default function App() {
           <div className="mt-8 flex flex-col items-center">
             <Reveal delay={0.2}>
               <motion.img
-                src={mascotCap}
+                src={settings.mascotCap || mascotCap}
                 alt=""
                 className="w-32 md:w-44"
                 whileHover={{ rotate: [0, -6, 6, 0] }}

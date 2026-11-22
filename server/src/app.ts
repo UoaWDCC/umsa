@@ -1,3 +1,4 @@
+import { siteSettingsRoutes, adminSiteSettingsRoutes } from "./routes/siteSettings.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -46,6 +47,7 @@ app.use("/api/health", healthRoutes);
 
 // endpoints -- add new endpoints below
 app.use("/api/content", contentRoutes);
+app.use("/api/settings", siteSettingsRoutes);
 app.use("/api/contact", contactRoutes);
 app.use("/api", publicCollections);
 
@@ -56,6 +58,7 @@ app.use("/api/verify-invite", verifyTokenRoutes);
 app.use("/api/invite", adminCreateRoutes);
 // every /api/admin/* route below requires a logged-in admin account
 app.use("/api/admin", requireAdmin);
+app.use("/api/admin/settings", adminSiteSettingsRoutes);
 app.use("/api/admin", adminCollections);
 app.use("/api/admin/content", adminContentRoutes);
 app.use("/api/admin/uploads", adminUploadRoutes);

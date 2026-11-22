@@ -70,12 +70,10 @@ export default function HomeContentEditor() {
 
   return (
     <div className="max-w-2xl">
-      <h1 className="font-heading text-xl text-accent1-primary sm:text-2xl">
+      <h1 className="mb-6 font-heading text-xl text-accent1-primary sm:text-2xl">
         Homepage text
       </h1>
-      <p className="mt-1 mb-6 text-sm text-foreground-secondary">
-        Changes go live on the public homepage as soon as you save.
-      </p>
+
 
       <form
         onSubmit={onSubmit}
@@ -128,7 +126,6 @@ export default function HomeContentEditor() {
               {...register("introVideoUrl")}
               placeholder="https://youtu.be/…"
               aria-invalid={Boolean(errors.introVideoUrl)}
-              aria-describedby="introVideoUrl-help"
               className={INPUT}
             />
             {videoUrl && (
@@ -147,13 +144,7 @@ export default function HomeContentEditor() {
               </button>
             )}
           </div>
-          <p
-            id="introVideoUrl-help"
-            className="text-xs text-foreground-secondary"
-          >
-            Paste any YouTube link. Leave empty to hide the video on the
-            homepage.
-          </p>
+
           {errors.introVideoUrl && (
             <p className="text-xs text-accent2-primary">
               {errors.introVideoUrl.message}
@@ -184,7 +175,7 @@ export default function HomeContentEditor() {
             role="status"
             className="rounded-lg bg-blue-50 px-3 py-2 text-sm text-accent1-primary"
           >
-            Saved — check the homepage.
+            Saved.
           </p>
         )}
         {save.isError && (

@@ -19,6 +19,7 @@ import logo from "../assets/brand/umsa-logo.png";
 // Adding an admin page = one entry here + one route in main.tsx.
 const MENU: { to: string; label: string; Icon: IconType }[] = [
   { to: "/admin/home-content", label: "Homepage text", Icon: FiHome },
+  { to: "/admin/settings", label: "Site settings", Icon: FiTag },
   { to: "/admin/events", label: "Events", Icon: FiCalendar },
   { to: "/admin/team", label: "Team members", Icon: FiUsers },
   { to: "/admin/sponsors", label: "Sponsors", Icon: FiTag },

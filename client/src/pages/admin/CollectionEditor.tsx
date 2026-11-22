@@ -99,6 +99,8 @@ export default function CollectionEditor({
   const remove = useRemove(collection);
 
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
+  const [search, setSearch] = useState("");
+  const [originalDraft, setOriginalDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -106,13 +108,15 @@ export default function CollectionEditor({
 
   const openNew = () => {
     setEditingId(null);
-    setDraft(emptyDraft(fields));
+    const next = emptyDraft(fields);
+    setDraft(next);
+    setOriginalDraft(JSON.stringify(next));
     setError("");
   };
 
   const openEdit = (row: Row) => {
     setEditingId(row.id);
-    setDraft({
+    const next = {
       ...emptyDraft(fields),
       ...row,
       ...Object.fromEntries(
@@ -123,7 +127,9 @@ export default function CollectionEditor({
       ...(collection === "members" && !row.committee
         ? { committee: "other" }
         : {}),
-    });
+    };
+    setDraft(next);
+    setOriginalDraft(JSON.stringify(next));
     setError("");
   };
 
@@ -143,6 +149,14 @@ export default function CollectionEditor({
   };
 
   const busy = create.isPending || update.isPending || uploading;
+  const closeEditor = () => {
+    if (busy) return;
+    if (draft && JSON.stringify(draft) !== originalDraft && !window.confirm("Discard your unsaved changes?")) return;
+    setDraft(null);
+  };
+  const visibleRows = (rows ?? []).filter(row =>
+    [primary, secondary].some(key => key && String(row[key] ?? "").toLowerCase().includes(search.toLowerCase())),
+  );
 
   return (
     <div>
@@ -188,8 +202,13 @@ export default function CollectionEditor({
         </div>
       )}
 
+      <label className="mb-5 block max-w-md">
+        <span className="mb-1 block text-sm">Search {title.toLowerCase()}</span>
+        <input type="search" value={search} onChange={event => setSearch(event.target.value)} className={INPUT} />
+      </label>
+      {rows && !visibleRows.length && <p className="mb-4 text-sm text-foreground-secondary">{search ? "No matching entries." : "No entries yet. Choose New to add one."}</p>}
       <ul className="space-y-2">
-        {(rows ?? []).map((row) => (
+        {visibleRows.map((row) => (
           <motion.li
             key={row.id}
             layout
@@ -265,7 +284,7 @@ export default function CollectionEditor({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setDraft(null)}
+            onClick={closeEditor}
           >
             <motion.form
               onSubmit={save}
@@ -282,7 +301,7 @@ export default function CollectionEditor({
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setDraft(null)}
+                  onClick={closeEditor}
                   aria-label="Close"
                   className="rounded-lg p-1.5 text-foreground-secondary transition-colors
                     hover:bg-background-tertiary"
@@ -363,7 +382,7 @@ export default function CollectionEditor({
               >
                 <button
                   type="button"
-                  onClick={() => setDraft(null)}
+                  onClick={closeEditor}
                   className="rounded-full px-5 py-2 text-xs font-semibold tracking-wide
                     text-foreground-secondary uppercase transition-colors hover:bg-background-tertiary"
                 >

@@ -1,3 +1,4 @@
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { api, apiErrorMessage } from "../lib/api";
 import { motion } from "motion/react";
@@ -18,39 +19,20 @@ type Row = {
   red?: boolean;
 };
 
-const ROWS: Row[] = [
-  {
-    label: "Email",
-    value: "umsa@projects.wdcc.co.nz",
-    href: "mailto:umsa@projects.wdcc.co.nz",
-    Icon: FiMail,
-    red: true,
-  },
-  {
-    label: "Instagram",
-    value: "@umsa.auckland",
-    href: "https://www.instagram.com/",
-    Icon: FaInstagram,
-  },
-  {
-    label: "Facebook",
-    value: "UMSA Auckland",
-    href: "https://www.facebook.com/",
-    Icon: FaFacebookF,
-  },
-  {
-    label: "TikTok",
-    value: "@umsa.auckland",
-    href: "https://www.tiktok.com/",
-    Icon: FaTiktok,
-  },
-];
-
 const FIELD =
   "w-full rounded-xl border border-gray-150 bg-white px-4 py-3 text-sm outline-none " +
   "transition-colors focus:border-accent1-primary";
 
 export default function Contact() {
+  const settings = useSiteAppearance();
+  const ROWS: Row[] = [
+    { label: "Email", value: settings.contactEmail, href: `mailto:${settings.contactEmail}`, Icon: FiMail, red: true },
+    ...[
+      { label: "Instagram", href: settings.instagram, Icon: FaInstagram },
+      { label: "Facebook", href: settings.facebook, Icon: FaFacebookF },
+      { label: "TikTok", href: settings.tiktok, Icon: FaTiktok },
+    ].filter(row => row.href).map(row => ({ ...row, value: new URL(row.href).pathname.replace(/^\/|\/$/g, "") || row.label })),
+  ];
   useEffect(() => {
     document.title = "Contact | UMSA";
   }, []);
@@ -136,6 +118,8 @@ export default function Contact() {
           <form onSubmit={submit} className="mt-8 ml-auto max-w-xl space-y-3">
             <input
               className={FIELD}
+              aria-label="Your name"
+              autoComplete="name"
               placeholder="Your name"
               required
               value={form.name}
@@ -144,6 +128,8 @@ export default function Contact() {
             <input
               className={FIELD}
               type="email"
+              aria-label="Your email"
+              autoComplete="email"
               placeholder="Your email"
               required
               value={form.email}
@@ -151,6 +137,7 @@ export default function Contact() {
             />
             <textarea
               className={`${FIELD} min-h-32 resize-y`}
+              aria-label="Your message"
               placeholder="Your message"
               required
               value={form.message}
