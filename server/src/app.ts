@@ -1,5 +1,10 @@
+import { publicAlbums, adminAlbums } from "./routes/albums.js";
+import { adminPermissions } from "./middleware/adminPermissions.js";
 import summaryRoutes from "./routes/admin/summary.js";
-import { siteSettingsRoutes, adminSiteSettingsRoutes } from "./routes/siteSettings.js";
+import {
+  siteSettingsRoutes,
+  adminSiteSettingsRoutes,
+} from "./routes/siteSettings.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -50,6 +55,7 @@ app.use("/api/health", healthRoutes);
 app.use("/api/content", contentRoutes);
 app.use("/api/settings", siteSettingsRoutes);
 app.use("/api/contact", contactRoutes);
+app.use("/api", publicAlbums);
 app.use("/api", publicCollections);
 
 app.use("/api/admin/auth", adminAuthRoutes);
@@ -58,9 +64,10 @@ app.use("/api/admin/auth", changeAdminDetailRoutes);
 app.use("/api/verify-invite", verifyTokenRoutes);
 app.use("/api/invite", adminCreateRoutes);
 // every /api/admin/* route below requires a logged-in admin account
-app.use("/api/admin", requireAdmin);
+app.use("/api/admin", requireAdmin, adminPermissions);
 app.use("/api/admin/summary", summaryRoutes);
 app.use("/api/admin/settings", adminSiteSettingsRoutes);
+app.use("/api/admin", adminAlbums);
 app.use("/api/admin", adminCollections);
 app.use("/api/admin/content", adminContentRoutes);
 app.use("/api/admin/uploads", adminUploadRoutes);

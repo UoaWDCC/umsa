@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
+import { FiChevronDown, FiX } from "react-icons/fi";
 import { Sparkle, Starburst } from "./ui/Decor";
 import Photo from "./ui/Photo";
-import { UMSA_LINKTREE, type EventRecord } from "../types/content";
+import { useCollection } from "../hooks/useCollection";
+import { UMSA_LINKTREE, type Album, type EventRecord } from "../types/content";
 
 type Props = { event: EventRecord & { isDone: boolean }; index: number };
-
 const PINK = {
   fill: "bg-red-50",
   ink: "text-accent2-primary",
@@ -19,137 +20,219 @@ const LILAC = {
   rule: "border-accent1-primary",
   shadow: "drop-shadow(10px 15px 0 var(--color-accent1-primary))",
 };
-
-const REST_Y = "12.3%";
-const OPEN_Y = "50%";
-
-const DATE_FMT = new Intl.DateTimeFormat("en-NZ", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-});
-
-const PILL_BASE =
-  "ml-[12%] flex h-[7cqw] w-[80%] items-center justify-center gap-[1.4cqw] rounded-full " +
-  "font-heading text-[1.9cqw] tracking-[0.14em] text-white uppercase transition-transform " +
-  "hover:scale-105 ";
-
-const LABEL = "font-heading text-[1.7cqw] tracking-[0.1em] underline uppercase";
-const VALUE = "font-heading text-[1.6cqw] tracking-[0.06em] uppercase";
-
+const PILL =
+  "ml-[12%] flex h-[7cqw] min-h-11 w-[80%] items-center justify-center gap-[1.4cqw] rounded-full font-heading text-[clamp(9px,1.9cqw,16px)] tracking-[.14em] uppercase text-white transition-transform hover:scale-105 ";
+const LABEL =
+  "font-heading text-[clamp(12px,1.7cqw,15px)] tracking-[.1em] uppercase underline";
+const VALUE =
+  "font-heading text-[clamp(12px,1.6cqw,14px)] tracking-[.06em] uppercase";
 export default function EventBanner({ event, index }: Props) {
- const reduced = useReducedMotion();
-  const [open, setOpen] = useState(false);
-
+  const reduced = useReducedMotion();
+  const [hovered, setHovered] = useState(false);
+  const [mode, setMode] = useState<"auto" | "open" | "closed">("auto");
+  const trigger = useRef<HTMLButtonElement>(null);
+  const hoverTimer = useRef<number | null>(null);
+  const clearHover = () => {
+    if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = null;
+  };
+  useEffect(
+    () => () => {
+      if (hoverTimer.current !== null) window.clearTimeout(hoverTimer.current);
+    },
+    [],
+  );
+  const detailsId = useId();
+  const albums = useCollection<Album>("albums");
+  const hasPhotos = albums.data?.some(
+    (a) => a.id === event.id && a.photoCount > 0,
+  );
   const warm = index % 2 === 0;
   const body = warm ? PINK : LILAC;
   const plate = warm ? LILAC : PINK;
   const pill = warm ? "bg-red-250" : "bg-accent1-secondary";
-
-  const when = DATE_FMT.format(new Date(event.eventDate));
+  const open = mode === "open" || (mode === "auto" && hovered);
+  const closeDetails = (returnFocus = false) => {
+    clearHover();
+    setHovered(false);
+    setMode("closed");
+    if (returnFocus) trigger.current?.focus({ preventScroll: true });
+  };
+  const hasDetails = !event.isDone || !!event.eventDescription;
+  const when = new Date(event.eventDate).toLocaleDateString("en-NZ", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
   const time = new Date(event.eventDate).toLocaleTimeString("en-NZ", {
     hour: "numeric",
     minute: "2-digit",
   });
-
   return (
-    <motion.article
-
-      className={`relative w-full md:w-[86%] ${open ? "z-20" : "z-0"} ${warm ? "md:mr-auto" : "md:ml-auto"}`}
+    <article
+      className={`event-ticket relative isolate w-full pb-[5cqw] md:w-[86%] ${warm ? "md:mr-auto" : "md:ml-auto"}`}
       style={{ containerType: "inline-size" }}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, x: warm ? -28 : 28 }}
-      whileInView={{ opacity: 1, x: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      onHoverStart={() => setOpen(true)}
-      onHoverEnd={() => setOpen(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== "mouse") return;
+        clearHover();
+        hoverTimer.current = window.setTimeout(() => setHovered(true), 180);
+      }}
+      onPointerLeave={() => {
+        clearHover();
+        setHovered(false);
+        if (mode === "closed") setMode("auto");
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          event.preventDefault();
+          event.stopPropagation();
+          closeDetails(true);
+        }
+      }}
     >
-
-      <motion.div
-        className="absolute inset-0"
-        style={{ filter: plate.shadow, x: "-1.8%" }}
-        animate={{ y: open && !reduced ? OPEN_Y : REST_Y }}
-        transition={{ type: "spring", stiffness: 220, damping: 30 }}
-      >
-        <div className={`event-clip relative h-full w-full ${plate.fill}`}>
-          <motion.div
-            className={`absolute inset-x-[9%] top-[52%] ${plate.ink}`}
-            animate={{ opacity: open && !reduced ? 1 : 0 }}
-            transition={{ duration: 0.25, delay: open ? 0.12 : 0 }}
-            aria-hidden={!open}
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 translate-y-[12.3%] -translate-x-[1.8%]"
+          style={{ filter: plate.shadow }}
+        >
+          <div className={`event-clip h-full w-full ${plate.fill}`} />
+        </div>
+        <div className="relative z-10" style={{ filter: body.shadow }}>
+          <div
+            className={`event-clip relative aspect-[825/470] w-full sm:aspect-825/301 ${body.fill}`}
           >
             <Sparkle
-              className="absolute top-[10%] -left-[2%] w-[6cqw]"
-              tone={warm ? "blue" : "red"}
+              className="absolute top-[21%] left-[7.8%] w-[8.4cqw]"
+              tone={warm ? "red" : "blue"}
             />
-
-            <div className="pl-[11%]">
-              <p className={LABEL}>Location:</p>
-              <p className={VALUE}>{event.location}</p>
-
-              <span
-                className={`my-[1.4cqw] block border-t-[0.25cqw] border-dashed opacity-60 ${plate.rule}`}
-              />
-
-              <div className="flex gap-[8cqw]">
-                <div>
-                  <p className={LABEL}>Date:</p>
-                  <p className={VALUE}>{when}</p>
-                </div>
-                <div>
-                  <p className={LABEL}>Time:</p>
-                  <p className={VALUE}>{time}</p>
-                </div>
-              </div>
+            <div className="absolute top-1/2 left-[24.7%] flex w-[40%] -translate-y-1/2 flex-col items-start gap-[2.2cqw]">
+              <h3
+                title={event.eventName}
+                className={`line-clamp-2 break-words font-heading text-[clamp(16px,4.6cqw,46px)] sm:line-clamp-3 leading-[1.05] ${body.ink}`}
+              >
+                {event.eventName}
+              </h3>
+              {event.isDone ? (
+                hasPhotos && (
+                  <Link
+                    to={`/gallery?album=${encodeURIComponent(event.id)}`}
+                    className={PILL + pill}
+                  >
+                    <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
+                    See photos
+                  </Link>
+                )
+              ) : (
+                <a
+                  href={event.eventLink || UMSA_LINKTREE}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={PILL + pill}
+                >
+                  <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
+                  Sign up
+                </a>
+              )}
+              {hasDetails && (
+                <button
+                  ref={trigger}
+                  type="button"
+                  aria-label={`${open ? "Close" : "Show"} details for ${event.eventName}`}
+                  aria-expanded={open}
+                  aria-controls={detailsId}
+                  className={`ml-[12%] flex min-h-11 w-[80%] items-center justify-center gap-2 font-heading text-[clamp(11px,1.5cqw,13px)] tracking-[.1em] uppercase ${body.ink}`}
+                  onClick={() => {
+                    clearHover();
+                    if (open) closeDetails();
+                    else setMode("open");
+                  }}
+                >
+                  {open ? "Close details" : "Details"}
+                  <FiChevronDown
+                    className={`transition-transform ${open ? "rotate-180" : ""}`}
+                  />
+                </button>
+              )}
             </div>
-          </motion.div>
-        </div>
-      </motion.div>
-
-      <div className="relative" style={{ filter: body.shadow }}>
-        <div className={`event-clip relative aspect-825/301 w-full ${body.fill}`}>
-          <Sparkle
-            className="absolute top-[21%] left-[7.8%] w-[8.4cqw]"
-            tone={warm ? "red" : "blue"}
-          />
-
-          <div className="absolute top-1/2 left-[24.7%] flex w-[40%] -translate-y-1/2 flex-col
-            items-start gap-[2.2cqw]">
-            <h3 className={`text-[4.6cqw] leading-[1.05] ${body.ink}`}>{event.eventName}</h3>
-
-            {event.isDone ? (
-              <Link
-                to={event.album ? `/gallery?album=${encodeURIComponent(event.album)}` : "/gallery"}
-                onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
-                className={PILL_BASE + pill}
-              >
-                <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
-                See photos
-              </Link>
+            {event.eventImage ? (
+              <Photo
+                src={event.eventImage}
+                alt={event.eventName}
+                className="absolute top-[12.3%] left-[67.4%] h-[76.4%] w-[23.4%] border-[.7cqw] border-background-primary bg-gray-100 object-cover"
+              />
             ) : (
-              <a
-                href={event.eventLink || UMSA_LINKTREE}
-                target="_blank"
-                rel="noopener noreferrer"
-                onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
-                className={PILL_BASE + pill}
-              >
-                <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
-                Sign up
-              </a>
+              <div
+                aria-hidden="true"
+                className="absolute top-[12.3%] left-[67.4%] h-[76.4%] w-[23.4%] border-[.7cqw] border-background-primary bg-gray-100"
+              />
             )}
           </div>
-
-          <Photo
-            src={event.eventImage}
-            alt={event.eventName}
-            className="absolute top-[12.3%] left-[67.4%] h-[76.4%] w-[23.4%] border-[0.7cqw]
-              border-background-primary bg-gray-100 object-cover"
-          />
         </div>
       </div>
-    </motion.article>
+      <motion.div
+        id={detailsId}
+        role="region"
+        aria-label={`${event.eventName} details`}
+        onFocusCapture={() => setMode("open")}
+        initial={false}
+        animate={{
+          height: hasDetails && open ? "auto" : 0,
+          opacity: open ? 1 : 0,
+          marginTop: hasDetails && open ? "2cqw" : 0,
+        }}
+        transition={{ duration: reduced ? 0 : 0.22 }}
+        className="relative overflow-hidden"
+        inert={!open}
+        aria-hidden={!open}
+      >
+        <div
+          className={`event-clip relative py-[5cqw] pr-[9%] pl-[24.7%] ${plate.fill} ${plate.ink}`}
+        >
+          <Sparkle
+            className="absolute top-[5cqw] left-[7.8%] w-[6cqw]"
+            tone={warm ? "blue" : "red"}
+          />
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <h4 className="min-w-0 break-words font-heading text-[clamp(12px,1.9cqw,17px)] leading-relaxed uppercase">
+              {event.eventName}
+            </h4>
+            <button
+              type="button"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-current transition-colors hover:bg-white/60 focus-visible:outline-2 focus-visible:outline-offset-2"
+              aria-label={`Close ${event.eventName} details`}
+              onClick={() => closeDetails(true)}
+            >
+              <FiX size={20} />
+            </button>
+          </div>
+          {event.eventDescription && (
+            <p className="whitespace-pre-line break-words font-heading text-[clamp(12px,1.8cqw,15px)] leading-[1.9] tracking-[.04em] uppercase">
+              {event.eventDescription}
+            </p>
+          )}
+          {!event.isDone && (
+            <dl
+              className={`mt-[3cqw] flex flex-wrap gap-x-[6cqw] gap-y-[2cqw] border-t border-dashed pt-[3cqw] ${plate.rule}`}
+            >
+              {event.location && (
+                <div>
+                  <dt className={LABEL}>Location:</dt>
+                  <dd className={`${VALUE} mt-2`}>{event.location}</dd>
+                </div>
+              )}
+              <div>
+                <dt className={LABEL}>Date:</dt>
+                <dd className={`${VALUE} mt-2`}>{when}</dd>
+              </div>
+              <div>
+                <dt className={LABEL}>Time:</dt>
+                <dd className={`${VALUE} mt-2`}>{time}</dd>
+              </div>
+            </dl>
+          )}
+        </div>
+      </motion.div>
+    </article>
   );
 }

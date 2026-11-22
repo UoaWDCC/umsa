@@ -1,6 +1,6 @@
 export const UMSA_LINKTREE = "https://linktr.ee/Umsanz";
 export const EVENT_TAGS = ["Social", "Competition", "Cultural"] as const;
-export type EventTag = (typeof EVENT_TAGS)[number];
+export type EventTag = string;
 
 export const COMMITTEE_ORDER = [
   "presidents",
@@ -12,7 +12,7 @@ export const COMMITTEE_ORDER = [
   "sports",
   "other",
 ] as const;
-export type CommitteeName = (typeof COMMITTEE_ORDER)[number];
+export type CommitteeName = string;
 export const COMMITTEE_LABELS: Record<CommitteeName, string> = {
   presidents: "Presidents",
   executives: "Executives",
@@ -32,6 +32,7 @@ export type Member = {
 
   img?: string;
   instagram: string;
+  facts?: Record<string, string>;
   degree: string;
   ethnicity: string;
   mbti: string;
@@ -58,7 +59,7 @@ export const REGIONS = [
   "North Shore",
   "West Auckland",
 ] as const;
-export type Region = (typeof REGIONS)[number];
+export type Region = string;
 
 export type Sponsor = {
   id: string;
@@ -81,6 +82,17 @@ export type GalleryItem = {
   src: string;
   caption: string;
   album: string;
+  albumId?: string;
 };
 
 export type FaqItem = { id: string; question: string; answer: string };
+
+export type Album = {
+  id: string;
+  title: string;
+  coverImage: string;
+  description: string;
+  externalLink: string;
+  eventId?: string;
+  photoCount: number;
+};

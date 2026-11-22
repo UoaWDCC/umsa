@@ -85,9 +85,6 @@ export default function ImageUploadField({
           </button>
         )}
       </div>
-      <p className="mt-3 text-[11px] text-foreground-secondary">
-        JPEG, PNG or WebP · Up to 5 MB
-      </p>
       <details className="mt-3 text-xs">
         <summary className="cursor-pointer text-foreground-secondary">
           Use image URL

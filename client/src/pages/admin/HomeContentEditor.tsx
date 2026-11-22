@@ -1,4 +1,8 @@
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import ImageUploadField from "../../components/admin/ImageUploadField";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import { useSiteAppearance } from "../../hooks/useSiteSettings";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FiExternalLink, FiSave, FiX } from "react-icons/fi";
 import {
@@ -28,8 +32,12 @@ const SECTIONS = [
 ] as const;
 export default function HomeContentEditor() {
   const query = useHomeContent();
+  const settings = useSiteAppearance();
+  const [uploading, setUploading] = useState(false);
+  const [removing, setRemoving] = useState<number | null>(null);
   const save = useSaveHomeContent();
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -40,6 +48,11 @@ export default function HomeContentEditor() {
     resolver: zodResolver(homeContentSchema),
     values: query.data,
     resetOptions: { keepDirtyValues: true },
+  });
+  const sections = useFieldArray({
+    control,
+    name: "sections",
+    keyName: "formKey",
   });
   const draft = watch();
   const embed = draft.introVideoUrl
@@ -81,8 +94,37 @@ export default function HomeContentEditor() {
       </div>
       <form onSubmit={submit}>
         <div className="admin-form-grid">
-          <fieldset disabled={save.isPending} className="min-w-0 space-y-5">
+          <fieldset
+            disabled={save.isPending || uploading}
+            className="min-w-0 space-y-5"
+          >
             <legend className="sr-only">Homepage content</legend>
+            <section className="admin-panel space-y-5">
+              <h2>Homepage photo</h2>
+              <ImageUploadField
+                value={draft.heroImage || settings.heroImage}
+                folder="umsa/branding"
+                onBusy={setUploading}
+                onChange={(url) =>
+                  setValue("heroImage", url, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+              />
+              <label className="admin-label">
+                Photo description
+                <input
+                  className="admin-input mt-2"
+                  {...register("heroImageAlt")}
+                />
+              </label>
+              {errors.heroImage && (
+                <p role="alert" className="text-sm text-red-700">
+                  {errors.heroImage.message}
+                </p>
+              )}
+            </section>
             {SECTIONS.map((section, index) => (
               <section
                 key={section.name}
@@ -178,9 +220,97 @@ export default function HomeContentEditor() {
                 />
               )}
             </section>
+            <section className="admin-panel space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2>Extra sections</h2>
+                <button
+                  type="button"
+                  className="admin-button secondary"
+                  disabled={sections.fields.length >= 30}
+                  onClick={() =>
+                    sections.append({
+                      id: crypto.randomUUID(),
+                      heading: "",
+                      description: "",
+                    })
+                  }
+                >
+                  + Add section
+                </button>
+              </div>
+              {sections.fields.map((section, index) => (
+                <div
+                  key={section.formKey}
+                  className="rounded-xl border border-gray-150 p-4 space-y-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-semibold">
+                      Section {index + 1}
+                    </span>
+                    <div className="flex gap-3 text-xs">
+                      <button
+                        type="button"
+                        disabled={!index}
+                        onClick={() => sections.move(index, index - 1)}
+                      >
+                        Move up
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === sections.fields.length - 1}
+                        onClick={() => sections.move(index, index + 1)}
+                      >
+                        Move down
+                      </button>
+                      <button
+                        type="button"
+                        className="text-red-700"
+                        onClick={() => setRemoving(index)}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                  <label className="admin-label">
+                    Heading
+                    <input
+                      className="admin-input mt-2"
+                      {...register(`sections.${index}.heading`)}
+                      maxLength={200}
+                    />
+                  </label>
+                  {errors.sections?.[index]?.heading && (
+                    <p className="text-xs text-red-700">
+                      {errors.sections[index]?.heading?.message}
+                    </p>
+                  )}
+                  <label className="admin-label">
+                    Description
+                    <textarea
+                      className="admin-input mt-2"
+                      {...register(`sections.${index}.description`)}
+                      rows={4}
+                      maxLength={5000}
+                    />
+                  </label>
+                  {errors.sections?.[index]?.description && (
+                    <p className="text-xs text-red-700">
+                      {errors.sections[index]?.description?.message}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </section>
           </fieldset>
           <aside className="admin-preview" aria-label="Homepage text preview">
             <span className="admin-eyebrow">Preview</span>
+            {(draft.heroImage || settings.heroImage) && (
+              <img
+                src={draft.heroImage || settings.heroImage}
+                alt={draft.heroImageAlt || settings.heroImageAlt}
+                className="my-4 aspect-video w-full rounded-xl object-cover"
+              />
+            )}
             <h2>{draft.heading}</h2>
             <p className="mb-7 text-sm text-foreground-secondary">
               {draft.subtitle}
@@ -191,13 +321,21 @@ export default function HomeContentEditor() {
               </h3>
               <p className="whitespace-pre-line">{draft.aboutBody}</p>
             </div>
+            {draft.sections?.map((section) => (
+              <div key={section.id} className="mt-5 rounded-xl bg-white p-5">
+                <h3 className="mb-3 font-heading text-base text-accent1-primary">
+                  {section.heading}
+                </h3>
+                <p className="whitespace-pre-line">{section.description}</p>
+              </div>
+            ))}
           </aside>
         </div>
         <div className="admin-save-bar">
           <button
             type="submit"
             className="admin-button"
-            disabled={save.isPending || !isDirty}
+            disabled={save.isPending || uploading || !isDirty}
           >
             <FiSave size={14} />
             {save.isPending ? "Saving…" : "Save changes"}
@@ -205,7 +343,7 @@ export default function HomeContentEditor() {
           <button
             type="button"
             className="admin-button secondary"
-            disabled={save.isPending || !isDirty}
+            disabled={save.isPending || uploading || !isDirty}
             onClick={() => {
               if (window.confirm("Discard your unsaved changes?")) {
                 reset(query.data, { keepDirtyValues: false });
@@ -234,6 +372,18 @@ export default function HomeContentEditor() {
           )}
         </div>
       </form>
+      <ConfirmDialog
+        open={removing !== null}
+        title="Remove section?"
+        confirmLabel="Remove section"
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing !== null) sections.remove(removing);
+          setRemoving(null);
+        }}
+      >
+        The section will be removed when you save the homepage.
+      </ConfirmDialog>
     </>
   );
 }

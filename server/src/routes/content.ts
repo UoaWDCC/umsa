@@ -16,6 +16,9 @@ router.get("/home", async (_req: Request, res: Response) => {
   try {
     const doc = await HomeContent.findOne();
     res.json({
+      sections: doc?.sections ?? [],
+      heroImage: doc?.heroImage ?? "",
+      heroImageAlt: doc?.heroImageAlt ?? "",
       heading: doc?.heading ?? HOME_DEFAULTS.heading,
       subtitle: doc?.subtitle ?? HOME_DEFAULTS.subtitle,
       aboutHeading: doc?.aboutHeading ?? HOME_DEFAULTS.aboutHeading,

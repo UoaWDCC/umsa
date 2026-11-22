@@ -886,3 +886,99 @@
   background: #f1f0f4;
   color: #79758a;
 }
+
+.admin-confirm-dialog,
+.admin-options-dialog {
+  padding: 0;
+  min-height: 0;
+  margin: auto;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  border: 1px solid #e3e2e9;
+  border-radius: 20px;
+  background: white;
+  box-shadow: 0 24px 80px #17132b40;
+  overflow-y: auto;
+}
+.admin-confirm-dialog::backdrop,
+.admin-options-dialog::backdrop {
+  background: #211b3e80;
+  backdrop-filter: blur(3px);
+}
+.admin-button.danger {
+  background: #bd263e;
+  color: white;
+}
+.admin-console .admin-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 18px;
+}
+.admin-card-grid .admin-record {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 14px;
+  padding: 18px;
+}
+.admin-card-grid .admin-record-image {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 150px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.admin-card-grid .admin-record > div {
+  grid-column: 1/-1;
+}
+.admin-card-grid .admin-record-title {
+  white-space: normal;
+  text-overflow: clip;
+  font-size: 15px;
+}
+.admin-card-grid .admin-edit {
+  justify-self: start;
+}
+.admin-card-grid .admin-record > button:last-child {
+  justify-self: end;
+}
+.admin-album-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 20px;
+}
+.admin-album-cover {
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #efedf6;
+}
+.admin-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
+  gap: 16px;
+}
+.admin-photo-grid img {
+  width: 100%;
+  height: 150px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.admin-console .admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-console .admin-tabs button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: white;
+  border: 1px solid #e3e2e9;
+  font-size: 12px;
+}
+.admin-console .admin-tabs button.is-active {
+  color: white;
+  background: var(--color-accent1-primary);
+  border-color: var(--color-accent1-primary);
+}

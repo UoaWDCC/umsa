@@ -24,31 +24,33 @@ export default function UnsavedChanges({ dirty }: { dirty: boolean }) {
     <dialog
       ref={dialog}
       aria-labelledby={id}
-      className="admin-confirm-dialog"
+      className="admin-confirm-dialog admin-console"
       onCancel={(event) => {
         event.preventDefault();
         if (blocker.state === "blocked") blocker.reset();
       }}
     >
-      <h2 id={id}>Discard your unsaved changes?</h2>
-      {blocker.state === "blocked" && (
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button
-            type="button"
-            className="admin-button"
-            onClick={() => blocker.reset()}
-          >
-            Keep editing
-          </button>
-          <button
-            type="button"
-            className="admin-button secondary"
-            onClick={() => blocker.proceed()}
-          >
-            Discard and leave
-          </button>
-        </div>
-      )}
+      <div className="p-7">
+        <h2 id={id}>Discard your unsaved changes?</h2>
+        {blocker.state === "blocked" && (
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button
+              type="button"
+              className="admin-button"
+              onClick={() => blocker.reset()}
+            >
+              Keep editing
+            </button>
+            <button
+              type="button"
+              className="admin-button secondary"
+              onClick={() => blocker.proceed()}
+            >
+              Discard and leave
+            </button>
+          </div>
+        )}
+      </div>
     </dialog>
   );
 }

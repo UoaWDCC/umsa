@@ -2,7 +2,8 @@ import { useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import rightArrow from "../assets/right_arrow.svg";
 import leftArrow from "../assets/left_arrow.svg";
-import type { EventRecord } from "../types/content";
+import { useCollection } from "../hooks/useCollection";
+import type { Album, EventRecord } from "../types/content";
 
 const WIDE_QUERY = "(min-width: 640px)";
 
@@ -23,6 +24,7 @@ function useVisibleCount() {
 }
 
 export default function EventCarousel({ events }: { events: EventRecord[] }) {
+  const albums = useCollection<Album>("albums");
   const [position, setPosition] = useState(0);
   const reduced = useReducedMotion();
   const visible = useVisibleCount();
@@ -51,8 +53,20 @@ export default function EventCarousel({ events }: { events: EventRecord[] }) {
         {visibleEvents.map((event, counter) => (
           <motion.a
             key={event.id}
-            href={event.eventLink || "/events"}
-            target={event.eventLink ? "_blank" : undefined}
+            href={
+              new Date(event.eventDate) < new Date()
+                ? albums.data?.some(
+                    (a) => a.id === event.id && a.photoCount > 0,
+                  )
+                  ? `/gallery?album=${event.id}`
+                  : "/events#past"
+                : event.eventLink || "/events"
+            }
+            target={
+              new Date(event.eventDate) >= new Date() && event.eventLink
+                ? "_blank"
+                : undefined
+            }
             rel={event.eventLink ? "noopener noreferrer" : undefined}
             className="mx-auto block w-full max-w-56"
             initial={reduced ? false : { opacity: 0, y: 12 }}

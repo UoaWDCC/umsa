@@ -26,9 +26,6 @@ export default function AuthPage({
         </Link>
         <div>
           <p className="font-heading text-4xl">UMSA</p>
-          <p className="mt-3 text-xs uppercase tracking-[.2em] text-white/70">
-            Website admin
-          </p>
         </div>
         <img
           className="w-44 self-center object-contain"

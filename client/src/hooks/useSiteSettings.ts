@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, publicReadOptions } from "../lib/api";
-import { SITE_DEFAULTS, type SiteSettings } from "../schemas/siteSettings";
+import {
+  siteSettingsSchema,
+  SITE_DEFAULTS,
+  type SiteSettings,
+} from "../schemas/siteSettings";
 
 const KEY = ["settings", "site"];
 export function useSiteSettings() {
@@ -10,7 +14,7 @@ export function useSiteSettings() {
     queryFn: ({ signal }) =>
       api
         .get<SiteSettings>("/settings", { signal, timeout: 10000 })
-        .then((response) => response.data),
+        .then((response) => siteSettingsSchema.parse(response.data)),
     staleTime: 60_000,
   });
 }
@@ -23,7 +27,7 @@ export function useSaveSiteSettings() {
     mutationFn: (values: SiteSettings) =>
       api
         .put<SiteSettings>("/admin/settings", values)
-        .then((response) => response.data),
+        .then((response) => siteSettingsSchema.parse(response.data)),
     onSuccess: (values) => cache.setQueryData(KEY, values),
   });
 }

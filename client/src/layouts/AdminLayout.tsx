@@ -1,3 +1,4 @@
+import { hasPermission, routePermission } from "../lib/adminAccess";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import {
@@ -25,6 +26,11 @@ const GROUPS = [
     items: [
       { to: "/admin", label: "Overview", Icon: FiGrid },
       { to: "/admin/home-content", label: "Homepage", Icon: FiHome },
+      {
+        to: "/admin/settings?section=Links",
+        label: "Signup & contact",
+        Icon: FiExternalLink,
+      },
       { to: "/admin/events", label: "Events", Icon: FiCalendar },
       { to: "/admin/team", label: "Team", Icon: FiUsers },
       { to: "/admin/sponsors", label: "Sponsors", Icon: FiTag },
@@ -49,8 +55,13 @@ export default function AdminLayout() {
   const [navOpen, setNavOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const current =
-    GROUPS.flatMap((group) => group.items).find(
-      (item) => item.to === location.pathname,
+    (
+      GROUPS.flatMap((group) => group.items).find(
+        (item) => item.to === location.pathname + location.search,
+      ) ??
+      GROUPS.flatMap((group) => group.items).find(
+        (item) => item.to === location.pathname,
+      )
     )?.label ?? "Admin account";
   useEffect(() => {
     document.title = `${current} | UMSA Admin`;
@@ -83,26 +94,49 @@ export default function AdminLayout() {
     );
   if (!me.data) return <Navigate to="/admin/login" replace />;
 
+  const allowed = (to: string) => {
+    const permission = routePermission(to.split("?")[0]);
+    return permission === "owner"
+      ? me.data?.role === "owner"
+      : !permission || hasPermission(me.data, permission);
+  };
+  const required = routePermission(location.pathname);
+  const ownAccount =
+    location.pathname.startsWith("/admin/admins/") &&
+    decodeURIComponent(location.pathname.slice("/admin/admins/".length)) ===
+      me.data.email;
+  const denied =
+    required === "owner"
+      ? me.data.role !== "owner"
+      : required
+        ? !hasPermission(me.data, required)
+        : location.pathname.startsWith("/admin/admins/") &&
+          !ownAccount &&
+          me.data.role !== "owner";
   const navigation = (
     <>
-      {GROUPS.map((group) => (
+      {GROUPS.filter((group) =>
+        group.items.some((item) => allowed(item.to)),
+      ).map((group) => (
         <div key={group.label} className="admin-nav-group">
           <p className="admin-eyebrow">{group.label}</p>
           <nav aria-label={group.label}>
-            {group.items.map(({ to, label, Icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end
-                onClick={() => setNavOpen(false)}
-                className={({ isActive }) =>
-                  `admin-nav-link ${isActive ? "is-active" : ""}`
-                }
-              >
-                <Icon size={17} />
-                {label}
-              </NavLink>
-            ))}
+            {group.items
+              .filter((item) => allowed(item.to))
+              .map(({ to, label, Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end
+                  onClick={() => setNavOpen(false)}
+                  className={({ isActive }) =>
+                    `admin-nav-link ${isActive && (to.includes("?") ? location.search === `?${to.split("?")[1]}` : to !== "/admin/settings" || new URLSearchParams(location.search).get("section") !== "Links") ? "is-active" : ""}`
+                  }
+                >
+                  <Icon size={17} />
+                  {label}
+                </NavLink>
+              ))}
           </nav>
         </div>
       ))}
@@ -182,13 +216,21 @@ export default function AdminLayout() {
         )}
         <main id="admin-main" tabIndex={-1} className="admin-main">
           <Suspense fallback={<p role="status">Loading…</p>}>
-            <Outlet />
+            {denied ? (
+              <section className="admin-panel">
+                <h1>Access restricted</h1>
+                <p className="mt-4 text-sm">
+                  Your account does not have access to this section.
+                </p>
+                <Link to="/admin" className="admin-button mt-5">
+                  Overview
+                </Link>
+              </section>
+            ) : (
+              <Outlet />
+            )}
           </Suspense>
         </main>
-        <footer className="admin-console-footer">
-          <span>UMSA · Website management</span>
-          <span aria-hidden="true">✦</span>
-        </footer>
       </div>
     </div>
   );

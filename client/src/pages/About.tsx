@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useSiteAppearance } from "../hooks/useSiteSettings";
+import { useSiteAppearance, useSiteSettings } from "../hooks/useSiteSettings";
 import mascot from "../assets/about-us/mascot.png";
 import squiggle from "../assets/about-us/squiggle.svg";
 import dashed from "../assets/about-us/Vector 88.svg";
@@ -27,11 +27,15 @@ function BigStar({ src, x, y }: { src: string; x: number; y: number }) {
 }
 export default function About() {
   const settings = useSiteAppearance();
+  const savedSettings = useSiteSettings();
   const PILLARS = [
     { title: settings.cultureHeading, body: settings.cultureBody },
     { title: settings.communityHeading, body: settings.communityBody },
   ];
-  const longCopy = PILLARS.some(pillar => pillar.title.length > 24 || pillar.body.length > 350) || settings.aboutTagline.length > 60;
+  const longCopy =
+    PILLARS.some(
+      (pillar) => pillar.title.length > 24 || pillar.body.length > 350,
+    ) || settings.aboutTagline.length > 60;
   useEffect(() => {
     document.title = "About | UMSA";
   }, []);
@@ -113,7 +117,9 @@ export default function About() {
           {settings.aboutTagline}
         </p>
       </div>
-      <div className={`mx-auto max-w-lg ${longCopy ? "md:max-w-3xl" : "md:hidden"}`}>
+      <div
+        className={`mx-auto max-w-lg ${longCopy ? "md:max-w-3xl" : "md:hidden"}`}
+      >
         <img
           src={settings.aboutMascot || mascot}
           alt="UMSA mascot"
@@ -127,7 +133,9 @@ export default function About() {
                 alt=""
                 className="w-10"
               />
-              <h2 className={`break-words text-3xl ${HEADING}`}>{pillar.title}</h2>
+              <h2 className={`break-words text-3xl ${HEADING}`}>
+                {pillar.title}
+              </h2>
             </div>
             <p className="mt-4 break-words whitespace-pre-line text-base leading-relaxed text-accent1-primary">
               {pillar.body}
@@ -138,7 +146,9 @@ export default function About() {
       </div>
       <div className="mt-8 text-center">
         <a
-          href={settings.membershipUrl}
+          href={savedSettings.data?.membershipUrl}
+          aria-disabled={!savedSettings.data}
+          tabIndex={savedSettings.data ? undefined : -1}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex rounded-full bg-accent2-primary px-6 py-3 font-heading text-sm text-white"

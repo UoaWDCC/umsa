@@ -10,7 +10,7 @@ import {
 import { useHomeContent } from "./hooks/useHomeContent";
 import { useEvents } from "./hooks/useEvents";
 import { useMembers } from "./hooks/useMembers";
-import { COMMITTEE_ORDER } from "./types/content";
+
 import { Cloud, Sparkle, Star } from "./components/ui/Decor";
 import Reveal from "./components/ui/Reveal";
 import Photo from "./components/ui/Photo";
@@ -114,16 +114,25 @@ const TILTS = ["-rotate-6", "rotate-3", "-rotate-2", "rotate-6"];
 
 function TeamPreview() {
   const { data: members } = useMembers();
+  const settings = useSiteAppearance();
   const rank = (committee?: string) => {
-    const i = COMMITTEE_ORDER.indexOf(
-      (committee ?? "other") as (typeof COMMITTEE_ORDER)[number],
+    if (committee === "presidents") return -1;
+    const i = settings.committeeGroups.findIndex(
+      (group) => group.key === (committee ?? "other"),
     );
-    return i === -1 ? COMMITTEE_ORDER.length : i;
+    return i === -1 ? settings.committeeGroups.length : i;
   };
+  const roleRank = (role: string) =>
+    /president/i.test(role) ? (/vice/i.test(role) ? 1 : 0) : 2;
   const faces = (members ?? [])
     .filter((m) => m.img)
-    .sort((a, b) => rank(a.committee) - rank(b.committee))
-    .slice(0, 4);
+    .sort(
+      (a, b) =>
+        roleRank(a.role) - roleRank(b.role) ||
+        rank(a.committee) - rank(b.committee) ||
+        a.fullName.localeCompare(b.fullName),
+    )
+    .slice(0, 3);
 
   return (
     <section className="relative overflow-hidden px-6 py-16 text-center md:py-20">
@@ -230,10 +239,15 @@ export default function App() {
     );
   }
 
-  const upcoming = (events ?? [])
+  const featuredEvents = (events ?? [])
     .map((e) => ({ ...e, isDone: new Date(e.eventDate) < new Date() }))
-    .filter((e) => !e.isDone)
-    .sort((a, b) => +new Date(a.eventDate) - +new Date(b.eventDate));
+    .sort(
+      (a, b) =>
+        Number(a.isDone) - Number(b.isDone) ||
+        (a.isDone
+          ? +new Date(b.eventDate) - +new Date(a.eventDate)
+          : +new Date(a.eventDate) - +new Date(b.eventDate)),
+    );
 
   return (
     <>
@@ -241,8 +255,8 @@ export default function App() {
 
       <Reveal from="scale">
         <Photo
-          src={settings.heroImage || heroPhoto}
-          alt={settings.heroImageAlt}
+          src={content.heroImage || settings.heroImage || heroPhoto}
+          alt={content.heroImageAlt || settings.heroImageAlt}
           priority
           // the banner is much wider than the photo, so bias the crop upward
           // to keep the faces in frame instead of the stairs
@@ -318,6 +332,23 @@ export default function App() {
         </div>
       </section>
 
+      {content.sections?.map((section, index) => (
+        <section
+          key={section.id}
+          className={`px-6 py-16 md:py-20 ${index % 2 ? "bg-blue-50" : ""}`}
+        >
+          <div className="mx-auto max-w-5xl">
+            <Reveal>
+              <h2 className="break-words text-3xl md:text-5xl text-accent1-primary">
+                {section.heading}
+              </h2>
+              <p className="mt-6 max-w-3xl whitespace-pre-line leading-relaxed text-foreground-secondary">
+                {section.description}
+              </p>
+            </Reveal>
+          </div>
+        </section>
+      ))}
       <TeamPreview />
 
       <section className="relative overflow-hidden px-6 pt-16 pb-32 md:pb-40">
@@ -350,13 +381,13 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <EventCarousel events={upcoming} />
+            <EventCarousel events={featuredEvents} />
           )}
 
           <div className="relative z-10 mt-10 text-center">
             <Link
               to="/events"
-              className="inline-flex items-center gap-2 rounded-full bg-accent1-secondary px-6 py-2.5
+              className="inline-flex items-center gap-2 rounded-full bg-accent1-primary px-6 py-2.5
                 font-heading text-[11px] tracking-[0.16em] text-white uppercase
                 transition-transform hover:scale-105"
             >

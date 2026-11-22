@@ -1,11 +1,17 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router-dom";
+import { PERMISSION_LABELS, type Permission } from "../../lib/adminAccess";
+import { Link, useLoaderData } from "react-router-dom";
 import { api, apiErrorMessage } from "../../lib/api";
 import AuthPage from "../../components/admin/AuthPage";
 
 type Values = { password: string; confirmation: string };
 export default function CreateAdminAccount() {
+  const invitation = useLoaderData<{
+    validToken: boolean;
+    email?: string;
+    permissions?: Permission[];
+  }>();
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const {
@@ -26,6 +32,18 @@ export default function CreateAdminAccount() {
       setError(apiErrorMessage(error));
     }
   });
+  if (!invitation.validToken)
+    return (
+      <AuthPage title="Invitation unavailable">
+        <p className="mb-6 text-sm">
+          This link has expired, was revoked or has already been used. Ask an
+          owner for a new invitation.
+        </p>
+        <Link className="admin-button" to="/admin/login">
+          Back to log in
+        </Link>
+      </AuthPage>
+    );
   return (
     <AuthPage title={done ? "Account ready" : "Create your account"}>
       {done ? (
@@ -34,6 +52,18 @@ export default function CreateAdminAccount() {
         </Link>
       ) : (
         <form onSubmit={submit} className="admin-form-section">
+          <div>
+            <span className="admin-label">Email</span>
+            <p className="break-all text-sm">{invitation.email}</p>
+          </div>
+          <div>
+            <span className="admin-label">Access</span>
+            <p className="text-sm">
+              {invitation.permissions
+                ?.map((p) => PERMISSION_LABELS[p])
+                .join(", ")}
+            </p>
+          </div>
           <div>
             <label className="admin-label" htmlFor="create-password">
               Password

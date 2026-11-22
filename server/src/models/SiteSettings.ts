@@ -30,6 +30,16 @@ const fields = Object.fromEntries(
 const schema = new Schema<SiteSettings & { key: string }>(
   {
     ...fields,
+    eventCategories: { type: [String], default: undefined },
+    sponsorAreas: { type: [String], default: undefined },
+    committeeGroups: {
+      type: [{ key: String, label: String, _id: false }],
+      default: undefined,
+    },
+    memberFacts: {
+      type: [{ key: String, label: String, _id: false }],
+      default: undefined,
+    },
     key: { type: String, unique: true, required: true },
   },
   { timestamps: true },

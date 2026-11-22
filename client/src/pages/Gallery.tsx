@@ -1,196 +1,254 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { FiX } from "react-icons/fi";
-import Camera from "../components/Camera";
-import Photo from "../components/ui/Photo";
-import Reveal from "../components/ui/Reveal";
-import { StarTrio } from "../components/ui/Decor";
-import { useGallery } from "../hooks/useSiteData";
-import type { GalleryItem } from "../types/content";
-
-const CARD = "rounded-[10px] bg-gray-50";
-const SHADOW = "shadow-[6px_10px_0_rgba(0,0,0,0.25)]";
-
-const TILTS = [0.8, -6.5, -6.35, 2.56, -16.23, 9.26, -8.95, 6, -8.95, -8.95];
-
-function Polaroid({
-  item,
-  index,
-  onOpen,
-}: {
-  item: GalleryItem;
-  index: number;
-  onOpen: () => void;
-}) {
-  const reduced = useReducedMotion();
-  const tilt = TILTS[index % TILTS.length];
-
-  return (
-    <motion.button
-      layout
-      onClick={onOpen}
-      className={`${CARD} ${SHADOW} -mx-3 w-[clamp(210px,28vw,360px)] shrink-0 text-left md:-mx-5`}
-      style={{ rotate: tilt, containerType: "inline-size" }}
-      initial={
-        reduced ? { opacity: 0 } : { opacity: 0, scale: 0, y: 30, rotate: tilt }
-      }
-      animate={{ opacity: 1, scale: 1, y: 0, rotate: tilt }}
-      exit={{ opacity: 0, scale: 0.94 }}
-      transition={{
-        duration: 0.5,
-        delay: reduced ? 0 : Math.min(index * 0.15, 0.6),
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      whileHover={reduced ? undefined : { rotate: 0, scale: 1.05, zIndex: 20 }}
-    >
-
-      <div className="px-[6.4cqw] pt-[11.7cqw] pb-[7cqw]">
-        <Photo
-          src={item.src}
-          alt={item.caption}
-          className="aspect-480/215 w-full bg-gray-100 object-cover"
-        />
-        <p className="mt-[6cqw] text-center font-script text-[7cqw] leading-none text-accent1-primary">
-          {item.caption}
-        </p>
-      </div>
-    </motion.button>
-  );
-}
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiCamera,
+  FiExternalLink,
+  FiX,
+} from "react-icons/fi";
+import Pagination from "../components/ui/Pagination";
+import PageHeader from "../components/ui/PageHeader";
+import { useCollection } from "../hooks/useCollection";
+import type { Album, GalleryItem } from "../types/content";
 
 export default function Gallery() {
+  const albums = useCollection<Album>("albums");
+  const photos = useCollection<GalleryItem>("gallery");
+  const [params] = useSearchParams();
+  const id = params.get("album");
+  const selected = albums.data?.find((a) => a.id === id || a.title === id);
+  const [active, setActive] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const shown = (photos.data ?? []).filter((p) => p.albumId === selected?.id);
+  const index = shown.findIndex((p) => p.id === active);
+  const photo = shown[index];
+  const pages = Math.max(1, Math.ceil(shown.length / 24));
+  const current = Math.min(page, pages);
+  const step = (direction: number) =>
+    setActive(
+      shown[(index + direction + shown.length) % shown.length]?.id ?? null,
+    );
   useEffect(() => {
     document.title = "Photos | UMSA";
   }, []);
-
-  const { data: items, isPending, isError } = useGallery();
-
-  const [params, setParams] = useSearchParams();
-  const album = params.get("album") ?? "All";
-  const setAlbum = (name: string) =>
-    setParams(name === "All" ? {} : { album: name }, { replace: true });
-  const [active, setActive] = useState<GalleryItem | null>(null);
-  const reduced = useReducedMotion();
-
-  const albums = useMemo(
-    () => ["All", ...new Set((items ?? []).map((i) => i.album))],
-    [items],
-  );
-  const shown = (items ?? []).filter(
-    (i) => album === "All" || i.album === album,
-  );
-
   useEffect(() => {
-    if (!active) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setActive(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [active]);
-
+    if (photo && !dialog.current?.open) dialog.current?.showModal();
+    else if (!photo && dialog.current?.open) dialog.current.close();
+  }, [photo]);
+  const loading = albums.isPending || photos.isPending;
+  const failed = albums.isError || photos.isError;
   return (
-    <section className="relative overflow-hidden px-6 pt-12 pb-16">
+    <section className="px-6 pb-20">
+      <PageHeader
+        title={selected ? selected.title : "Event"}
+        accent={selected ? "" : "Photos"}
+      />
       <div className="mx-auto max-w-6xl">
-        <Reveal from="left">
-          <div className="flex items-center justify-between gap-6">
-            <h1 className="text-4xl sm:text-5xl md:text-7xl">
-              <span className="text-accent1-primary">Event </span>
-              <span className="text-accent2-primary">Photos</span>
-            </h1>
-            <StarTrio className="hidden sm:flex" />
-          </div>
-        </Reveal>
-
-        <div className="mt-8 flex flex-wrap gap-2">
-          {albums.map((name) => (
-            <button
-              key={name}
-              onClick={() => setAlbum(name)}
-              className={`rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide uppercase
-                transition-colors ${
-                  album === name
-                    ? "bg-accent1-primary text-white"
-                    : "bg-background-tertiary text-foreground-secondary hover:bg-blue-100"
-                }`}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-
-        {isPending && (
-          <p className="mt-12 text-sm text-foreground-secondary">
+        {loading && (
+          <p role="status" className="py-12 text-center">
             Loading photos…
           </p>
         )}
-        {isError && (
-          <p className="mt-12 text-sm text-foreground-secondary">
-            Couldn&apos;t load photos.
+        {failed && (
+          <div role="alert" className="py-12 text-center">
+            Couldn’t load photos.{" "}
+            <button
+              className="underline"
+              onClick={() => {
+                void albums.refetch();
+                void photos.refetch();
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {!failed && !loading && id && !selected && (
+          <p className="text-center">
+            This album was not found.{" "}
+            <Link className="underline" to="/gallery">
+              See all albums
+            </Link>
           </p>
         )}
-
-        <div className="relative mt-14">
-          <Camera className="absolute top-[20%] -left-[27%] z-0 hidden w-[54%] md:block" />
-
-          <motion.div
-            layout
-            className="relative z-10 flex flex-wrap items-start justify-center gap-y-10"
-          >
-            <AnimatePresence mode="popLayout">
-              {shown.map((item, i) => (
-                <Polaroid
+        {!id && !failed && !loading && (
+          <>
+            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+              {albums.data
+                ?.filter((album) => album.photoCount > 0)
+                .map((album, i) => (
+                  <Link
+                    key={album.id}
+                    to={`/gallery?album=${encodeURIComponent(album.id)}`}
+                    onClick={() => setPage(1)}
+                    className="group rounded-xl border border-gray-150 bg-white p-4 shadow-[5px_7px_0_var(--color-accent1-primary)] transition-transform hover:-translate-y-1"
+                    style={{ rotate: `${i % 2 ? 1 : -1}deg` }}
+                  >
+                    {album.coverImage ? (
+                      <img
+                        src={album.coverImage}
+                        alt=""
+                        loading="lazy"
+                        className="aspect-[4/3] w-full rounded-lg bg-blue-50 object-cover"
+                      />
+                    ) : (
+                      <div className="grid aspect-[4/3] place-items-center rounded-lg bg-blue-50 text-accent1-primary">
+                        <FiCamera size={42} />
+                      </div>
+                    )}
+                    <h2 className="mt-5 break-words font-heading text-lg text-accent1-primary">
+                      {album.title}
+                    </h2>
+                    <p className="mt-2 mb-1 text-xs text-foreground-secondary">
+                      {album.photoCount
+                        ? `${album.photoCount} ${album.photoCount === 1 ? "photo" : "photos"}`
+                        : album.externalLink
+                          ? "View album"
+                          : "Photos coming soon"}
+                    </p>
+                  </Link>
+                ))}
+            </div>
+            {!albums.data?.some((album) => album.photoCount > 0) && (
+              <p className="py-12 text-center">
+                Photos will appear here after our events.
+              </p>
+            )}
+          </>
+        )}
+        {selected && !failed && !loading && (
+          <>
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <Link
+                className="inline-flex items-center gap-2 text-sm text-accent1-primary"
+                to="/gallery"
+              >
+                <FiArrowLeft />
+                All albums
+              </Link>
+              {selected.externalLink && (
+                <a
+                  className="inline-flex items-center gap-2 rounded-full bg-accent1-primary px-5 py-3 text-sm text-white"
+                  href={selected.externalLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Full album <FiExternalLink />
+                </a>
+              )}
+            </div>
+            {selected.description && (
+              <p className="mb-10 max-w-3xl whitespace-pre-line text-foreground-secondary">
+                {selected.description}
+              </p>
+            )}
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {shown.slice((current - 1) * 24, current * 24).map((item) => (
+                <button
                   key={item.id}
-                  item={item}
-                  index={i}
-                  onOpen={() => setActive(item)}
-                />
+                  className="rounded-lg bg-white p-2 text-left shadow-md transition-transform hover:-translate-y-1"
+                  onClick={() => setActive(item.id)}
+                  aria-label={`View ${item.caption || "photo"}`}
+                >
+                  <img
+                    src={item.src}
+                    alt={item.caption || selected.title}
+                    loading="lazy"
+                    className="aspect-square w-full rounded object-cover"
+                  />
+                  {item.caption && (
+                    <p className="p-2 text-sm text-accent1-primary">
+                      {item.caption}
+                    </p>
+                  )}
+                </button>
               ))}
-            </AnimatePresence>
-          </motion.div>
-        </div>
+            </div>
+            {!shown.length && (
+              <p className="py-16 text-center text-foreground-secondary">
+                Photos will be added after the event.
+              </p>
+            )}
+            <Pagination
+              page={current}
+              pages={pages}
+              onChange={setPage}
+              label="Photo pages"
+            />
+          </>
+        )}
       </div>
-
-      <AnimatePresence>
-        {active && (
-          <motion.div
-            className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 p-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setActive(null)}
-            role="dialog"
-            aria-modal="true"
-            aria-label={active.caption}
-          >
+      <dialog
+        ref={dialog}
+        aria-label="Photo viewer"
+        className="gallery-lightbox"
+        onCancel={() => setActive(null)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) setActive(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowRight") {
+            e.preventDefault();
+            step(1);
+          }
+          if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            step(-1);
+          }
+        }}
+      >
+        {photo && (
+          <>
             <button
+              autoFocus
+              className="absolute right-5 top-5 rounded-full bg-black/40 p-3 text-white"
+              aria-label="Close photo"
               onClick={() => setActive(null)}
-              className="absolute top-6 right-6 text-white"
-              aria-label="Close"
             >
-              <FiX size={28} />
+              <FiX size={26} />
             </button>
-
-            <motion.figure
-
-              className="flex max-w-5xl flex-col items-center"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              onClick={(e) => e.stopPropagation()}
+            <figure
+              className="flex h-full flex-col items-center justify-center px-14 py-20"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setActive(null);
+              }}
             >
               <img
-                src={active.src}
-                alt={active.caption}
-                className="max-h-[78vh] max-w-full rounded-2xl shadow-2xl"
+                src={photo.src}
+                alt={photo.caption || selected?.title || "Event photo"}
+                className="max-h-[70dvh] max-w-full object-contain"
+                onClick={(event) => event.stopPropagation()}
               />
-              <figcaption className="mt-3 text-center text-sm text-white">
-                {active.caption} —{" "}
-                <span className="text-blue-150">{active.album}</span>
+              <figcaption className="mt-5 text-center text-sm text-white">
+                {photo.caption}
+                <span className="block mt-2 opacity-60">
+                  {index + 1} / {shown.length}
+                </span>
               </figcaption>
-            </motion.figure>
-          </motion.div>
+            </figure>
+            {shown.length > 1 && (
+              <>
+                <button
+                  aria-label="Previous photo"
+                  className="absolute left-3 top-1/2 p-3 text-white"
+                  onClick={() => step(-1)}
+                >
+                  <FiArrowLeft size={24} />
+                </button>
+                <button
+                  aria-label="Next photo"
+                  className="absolute right-3 top-1/2 p-3 text-white"
+                  onClick={() => step(1)}
+                >
+                  <FiArrowRight size={24} />
+                </button>
+              </>
+            )}
+          </>
         )}
-      </AnimatePresence>
+      </dialog>
     </section>
   );
 }

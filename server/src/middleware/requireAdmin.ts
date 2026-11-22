@@ -1,3 +1,4 @@
+import { serializeAdmin } from "../utils/adminAccess.js";
 import { RequestHandler } from "express";
 import jwt from "jsonwebtoken";
 import AdminUser from "../models/AdminUser.js";
@@ -14,7 +15,12 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
   try {
     payload = jwt.verify(token, jwtSecret()) as { sub: string; email: string };
   } catch {
-    return sendError(res, 401, "UNAUTHORIZED", "Session expired - please log in again");
+    return sendError(
+      res,
+      401,
+      "UNAUTHORIZED",
+      "Session expired - please log in again",
+    );
   }
 
   const user = await AdminUser.findById(payload.sub);
@@ -22,6 +28,6 @@ export const requireAdmin: RequestHandler = async (req, res, next) => {
     return sendError(res, 401, "UNAUTHORIZED", "Account no longer exists");
   }
 
-  res.locals.admin = { id: user.id, email: user.email };
+  res.locals.admin = serializeAdmin(user);
   next();
 };

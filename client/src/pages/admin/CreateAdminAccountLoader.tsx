@@ -1,14 +1,15 @@
-import { redirect, type LoaderFunctionArgs } from "react-router-dom";
-
-export default async function createAdminAccountLoader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url);
-  const token = url.searchParams.get("token");
-
-  const response = await fetch(
-    `/api/verify-invite/token/?type=create-admin-account&token=${token}`,
-  );
-  if (!response.ok) {
-    return redirect("/");
+import type { LoaderFunctionArgs } from "react-router-dom";
+export default async function createAdminAccountLoader({
+  request,
+}: LoaderFunctionArgs) {
+  const token = new URL(request.url).searchParams.get("token");
+  if (!token) return { validToken: false };
+  try {
+    const response = await fetch(
+      `/api/verify-invite/token?type=create-admin-account&token=${encodeURIComponent(token)}`,
+    );
+    return response.ok ? response.json() : { validToken: false };
+  } catch {
+    return { validToken: false };
   }
-  return response.json();
 }

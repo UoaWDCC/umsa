@@ -14,6 +14,7 @@ const LEFT_LINKS = [
 const RIGHT_LINKS = [
   { to: "/gallery", label: "Photos" },
   { to: "/contact", label: "Contact Us" },
+  { to: "/faq", label: "FAQs" },
 ];
 
 const LINK =
@@ -26,13 +27,17 @@ export default function Footer() {
     { href: settings.facebook, Icon: FaFacebookF, label: "Facebook" },
     { href: settings.instagram, Icon: FaInstagram, label: "Instagram" },
     { href: settings.tiktok, Icon: FaTiktok, label: "TikTok" },
-  ].filter(social => social.href);
+  ].filter((social) => social.href);
   return (
     <footer className="relative mt-24 bg-accent1-primary pt-12 pb-14 text-white">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-full h-10 w-full bg-accent1-primary"
-        style={{ maskImage: `url("${footerWave}")`, maskSize: "100% 100%", maskRepeat: "no-repeat" }}
+        style={{
+          maskImage: `url("${footerWave}")`,
+          maskSize: "100% 100%",
+          maskRepeat: "no-repeat",
+        }}
       />
       <div
         className="mx-auto grid max-w-5xl items-center gap-8 px-6
@@ -51,7 +56,11 @@ export default function Footer() {
           aria-label="UMSA home"
           className="justify-self-start md:justify-self-center"
         >
-          <img src={settings.footerLogo || logo} alt="" className="w-28 md:w-40" />
+          <img
+            src={settings.footerLogo || logo}
+            alt=""
+            className="w-28 md:w-40"
+          />
         </Link>
 
         <div className="space-y-2">

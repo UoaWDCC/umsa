@@ -26,12 +26,23 @@ const FIELD =
 export default function Contact() {
   const settings = useSiteAppearance();
   const ROWS: Row[] = [
-    { label: "Email", value: settings.contactEmail, href: `mailto:${settings.contactEmail}`, Icon: FiMail, red: true },
+    {
+      label: "Email",
+      value: settings.contactEmail,
+      href: `mailto:${settings.contactEmail}`,
+      Icon: FiMail,
+      red: true,
+    },
     ...[
       { label: "Instagram", href: settings.instagram, Icon: FaInstagram },
       { label: "Facebook", href: settings.facebook, Icon: FaFacebookF },
       { label: "TikTok", href: settings.tiktok, Icon: FaTiktok },
-    ].filter(row => row.href).map(row => ({ ...row, value: new URL(row.href).pathname.replace(/^\/|\/$/g, "") || row.label })),
+    ]
+      .filter((row) => row.href)
+      .map((row) => ({
+        ...row,
+        value: new URL(row.href).pathname.replace(/^\/|\/$/g, "") || row.label,
+      })),
   ];
   useEffect(() => {
     document.title = "Contact | UMSA";
@@ -77,28 +88,28 @@ export default function Contact() {
           <Reveal>
             <ul className="mx-auto max-w-3xl rounded-[40px] bg-white px-8 py-10 shadow-[0_20px_20px_rgba(0,0,0,0.05)] md:px-14">
               {ROWS.map(({ label, value, href, Icon, red }) => (
-                <li key={label} className="flex items-center gap-5 py-3.5">
-                  <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full
-                      text-white ${red ? "bg-accent2-primary" : "bg-accent1-primary"}`}
+                <li key={label}>
+                  <a
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-5 rounded-xl py-3.5 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-accent1-primary"
                   >
-                    <Icon size={20} />
-                  </span>
-
-                  <div className="min-w-0">
-                    <p className="font-heading text-[11px] tracking-[0.18em] text-accent1-primary uppercase">
-                      {label}
-                    </p>
-                    <a
-                      href={href}
-                      target={href.startsWith("http") ? "_blank" : undefined}
-                      rel="noopener noreferrer"
-                      className="font-heading text-lg break-words text-accent1-primary uppercase
-                        transition-opacity hover:opacity-70 md:text-2xl"
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white ${red ? "bg-accent2-primary" : "bg-accent1-primary"}`}
                     >
-                      {value}
-                    </a>
-                  </div>
+                      <Icon size={20} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-heading text-[11px] tracking-[.18em] text-accent1-primary uppercase">
+                        {label}
+                      </span>
+                      <span className="block font-heading text-lg break-words text-accent1-primary uppercase md:text-2xl">
+                        {value}
+                      </span>
+                    </span>
+                  </a>
                 </li>
               ))}
             </ul>

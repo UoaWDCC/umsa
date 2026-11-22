@@ -1,3 +1,4 @@
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 import MemberInfo from "../components/MemberInfo";
 import { useEffect } from "react";
 import glassesSvg from "../assets/team/glasses.svg";
@@ -63,6 +64,7 @@ export const COMMITTEE_BG_COLORS: Record<
 };
 
 export default function Team() {
+  const settings = useSiteAppearance();
   useEffect(() => {
     document.title = "Meet the Team | UMSA";
   }, []);
@@ -72,9 +74,16 @@ export default function Team() {
     ...member,
     committee: member.committee ?? ("other" as CommitteeName),
   }));
-  const allMembers = COMMITTEE_ORDER.flatMap((committeeName) => {
+  const groups = [
+    ...new Set([
+      ...settings.committeeGroups.map((g) => g.key),
+      ...teamData.map((m) => m.committee),
+    ]),
+  ];
+  const allMembers = groups.flatMap((committeeName) => {
     const bgColor =
-      COMMITTEE_BG_COLORS[committeeName] || "bg-[var(--color-accent1-primary)]";
+      COMMITTEE_BG_COLORS[committeeName as keyof typeof COMMITTEE_BG_COLORS] ||
+      "bg-[var(--color-accent1-primary)]";
     return teamData
       .filter((m) => m.committee === committeeName)
       .map((m) => ({ ...m, bgColor }));
@@ -97,17 +106,28 @@ export default function Team() {
         </p>
       )}
       {/* MOBILE VIEW */}
-      <div className="md:hidden overflow-x-hidden w-full py-4">
-        <div className="w-full flex flex-wrap items-center justify-center gap-[4cqw] sm:gap-6">
-          {allMembers.map((member, idx) => (
-            <div
-              key={member.id}
-              className={`mb-5 group transition-transform duration-300 hover:rotate-0 ${["-rotate-2", "rotate-3", "-rotate-4", "rotate-2"][idx % 4]} `}
-            >
-              <MemberInfo stats={member} bgColor={member.bgColor} />
-            </div>
-          ))}
-        </div>
+      <div className="md:hidden overflow-x-hidden w-full py-4 space-y-12">
+        {groups.map((group) => {
+          const members = allMembers.filter((m) => m.committee === group);
+          return members.length > 0 ? (
+            <section key={group}>
+              <h2 className="mb-7 text-center font-heading text-lg text-accent1-primary">
+                {settings.committeeGroups.find((g) => g.key === group)?.label ??
+                  group}
+              </h2>
+              <div className="w-full flex flex-wrap items-center justify-center gap-6">
+                {members.map((member, idx) => (
+                  <div
+                    key={member.id}
+                    className={`mb-5 transition-transform duration-300 hover:rotate-0 ${["-rotate-2", "rotate-3", "-rotate-4", "rotate-2"][idx % 4]}`}
+                  >
+                    <MemberInfo stats={member} bgColor={member.bgColor} />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null;
+        })}
       </div>
       {/* DESKTOP VIEW */}
       <div className="relative">
@@ -148,46 +168,54 @@ export default function Team() {
         )}
         {/* CARD */}
         <div className="flex flex-col items-center gap-y-16 max-w-6xl mx-auto">
-          {COMMITTEE_ORDER.filter((committeeName) => {
-            const members = teamData.filter(
-              (member) => member.committee === committeeName,
-            );
-            return members.length > 0;
-          }).map((committeeName, committeeIdx) => {
-            const members = teamData.filter(
-              (member) => member.committee === committeeName,
-            );
+          {groups
+            .filter((committeeName) => {
+              const members = teamData.filter(
+                (member) => member.committee === committeeName,
+              );
+              return members.length > 0;
+            })
+            .map((committeeName, committeeIdx) => {
+              const members = teamData.filter(
+                (member) => member.committee === committeeName,
+              );
 
-            const pattern =
-              COMMITTEE_PATTERNS[committeeIdx % COMMITTEE_PATTERNS.length];
-            const bgColor =
-              COMMITTEE_BG_COLORS[committeeName] ||
-              "bg-[var(--color-accent1-primary)]";
+              const pattern =
+                COMMITTEE_PATTERNS[committeeIdx % COMMITTEE_PATTERNS.length];
+              const bgColor =
+                COMMITTEE_BG_COLORS[
+                  committeeName as keyof typeof COMMITTEE_BG_COLORS
+                ] || "bg-[var(--color-accent1-primary)]";
 
-            return (
-              <div
-                key={committeeName}
-                className="hidden md:w-full md:flex md:flex-col md:items-center"
-              >
+              return (
                 <div
-                  className={`hidden md:w-full md:flex md:flex-wrap md:items-center md:gap-x-12 md:gap-y-10 ${pattern.justify}`}
+                  key={committeeName}
+                  className="hidden md:w-full md:flex md:flex-col md:items-center"
                 >
-                  {members.map((member, idx) => {
-                    const cardOffset =
-                      idx % 2 === 0 ? pattern.offsetEven : pattern.offsetOdd;
-                    return (
-                      <div
-                        key={member.id}
-                        className={`group transition-transform duration-300 hover:rotate-0 hover:z-10 ${cardOffset}`}
-                      >
-                        <MemberInfo stats={member} bgColor={bgColor} />
-                      </div>
-                    );
-                  })}
+                  <h2 className="mb-8 w-full text-center font-heading text-lg text-accent1-primary">
+                    {settings.committeeGroups.find(
+                      (g) => g.key === committeeName,
+                    )?.label ?? committeeName}
+                  </h2>
+                  <div
+                    className={`hidden md:w-full md:flex md:flex-wrap md:items-center md:gap-x-12 md:gap-y-10 ${pattern.justify}`}
+                  >
+                    {members.map((member, idx) => {
+                      const cardOffset =
+                        idx % 2 === 0 ? pattern.offsetEven : pattern.offsetOdd;
+                      return (
+                        <div
+                          key={member.id}
+                          className={`group transition-transform duration-300 hover:rotate-0 hover:z-10 ${cardOffset}`}
+                        >
+                          <MemberInfo stats={member} bgColor={bgColor} />
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
         </div>
 
         <p

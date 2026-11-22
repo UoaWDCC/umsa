@@ -1,3 +1,4 @@
+import AdminUser from "../../models/AdminUser.js";
 import { Router, Request, Response } from "express";
 import { tokenValidator } from "../../utils/tokenValidation.js";
 import { sendError } from "../../utils/apiError.js";
@@ -21,6 +22,18 @@ router.get("/token", async (req: Request, res: Response) => {
       throw Error;
     }
 
+    if (typeOfToken === "create-admin-account") {
+      if (
+        !ok.invitedBy ||
+        !(await AdminUser.exists({ _id: ok.invitedBy, role: "owner" }))
+      )
+        throw new Error("Invalid inviter");
+      return res.json({
+        validToken: true,
+        email: ok.user_id,
+        permissions: ok.permissions ?? [],
+      });
+    }
     res.json({ validToken: true });
   } catch {
     sendError(res, 401, "UNAUTHORIZED", "Token doesn't Exist or is Expired");

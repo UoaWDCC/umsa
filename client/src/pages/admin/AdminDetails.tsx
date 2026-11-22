@@ -10,9 +10,9 @@ export default function AdminDetails() {
     <>
       <Link
         className="mb-6 inline-flex items-center gap-2 text-xs text-foreground-secondary"
-        to="/admin/admin-adder"
+        to={user?.role === "owner" ? "/admin/admin-adder" : "/admin"}
       >
-        <FiArrowLeft /> All admins
+        <FiArrowLeft /> {user?.role === "owner" ? "All admins" : "Overview"}
       </Link>
       <div className="admin-page-heading">
         <h1>Admin account</h1>

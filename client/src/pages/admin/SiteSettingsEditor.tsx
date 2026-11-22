@@ -1,4 +1,5 @@
 import UnsavedChanges from "../../components/admin/UnsavedChanges";
+import { useSearchParams } from "react-router-dom";
 import { useState } from "react";
 import { z } from "zod";
 import { useForm } from "react-hook-form";
@@ -18,7 +19,6 @@ const INPUT = "admin-input";
 const IMAGES = [
   ["logo", "Navigation logo"],
   ["footerLogo", "Footer logo"],
-  ["heroImage", "Homepage photo"],
   ["mascotSit", "Homepage sitting mascot"],
   ["mascotCap", "Homepage cap mascot"],
   ["aboutMascot", "About page mascot"],
@@ -29,7 +29,7 @@ const COLOURS = [
   ["backgroundColour", "Page background"],
 ] as const;
 const LINKS = [
-  ["membershipUrl", "Membership form"],
+  ["membershipUrl", "Signup / Join UMSA link"],
   ["contactEmail", "Public contact email"],
   ["instagram", "Instagram"],
   ["facebook", "Facebook"],
@@ -48,7 +48,8 @@ export default function SiteSettingsEditor() {
   const query = useSiteSettings();
   const save = useSaveSiteSettings();
   const [uploads, setUploads] = useState<Set<string>>(new Set());
-  const [section, setSection] = useState("Branding");
+  const [params, setParams] = useSearchParams();
+  const section = params.get("section") || "Links";
   const {
     register,
     handleSubmit,
@@ -104,7 +105,7 @@ export default function SiteSettingsEditor() {
             <button
               type="button"
               key={name}
-              onClick={() => setSection(name)}
+              onClick={() => setParams({ section: name })}
               aria-pressed={section === name}
               className={`rounded-full border px-4 py-2 text-sm ${section === name ? "bg-accent1-primary text-white" : "bg-white"}`}
             >
@@ -211,13 +212,6 @@ export default function SiteSettingsEditor() {
                   </div>
                 ))}
               </div>
-              <label className="block space-y-2">
-                <span className="text-sm font-medium">
-                  Homepage photo description
-                </span>
-                <input {...register("heroImageAlt")} className={INPUT} />
-                {errorFor("heroImageAlt")}
-              </label>
             </div>
           )}
           {section === "Links" && (

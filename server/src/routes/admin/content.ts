@@ -20,6 +20,9 @@ router.put(
       );
 
       res.json({
+        sections: doc?.sections ?? [],
+        heroImage: doc?.heroImage ?? "",
+        heroImageAlt: doc?.heroImageAlt ?? "",
         heading: doc.heading,
         subtitle: doc.subtitle,
         aboutHeading: doc.aboutHeading,

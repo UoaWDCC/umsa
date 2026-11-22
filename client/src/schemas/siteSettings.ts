@@ -13,6 +13,56 @@ const link = z.union([
 const copy = z.string().trim().min(1).max(2000);
 
 export const siteSettingsSchema = z.object({
+  eventCategories: z
+    .array(z.string().trim().min(1).max(80))
+    .min(1)
+    .max(40)
+    .default(["Social", "Competition", "Cultural"]),
+  sponsorAreas: z
+    .array(z.string().trim().min(1).max(80))
+    .min(1)
+    .max(40)
+    .default(["Central", "East Auckland", "North Shore", "West Auckland"]),
+  committeeGroups: z
+    .array(
+      z.object({
+        key: z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]+$/)
+          .max(80),
+        label: z.string().trim().min(1).max(80),
+      }),
+    )
+    .min(1)
+    .max(40)
+    .default([
+      { key: "presidents", label: "Presidents" },
+      { key: "executives", label: "Executives" },
+      { key: "marketing", label: "Marketing" },
+      { key: "publicRelations", label: "Public relations" },
+      { key: "social", label: "Social" },
+      { key: "cultural", label: "Cultural" },
+      { key: "sports", label: "Sports" },
+      { key: "other", label: "Other" },
+    ]),
+  memberFacts: z
+    .array(
+      z.object({
+        key: z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]+$/)
+          .max(80),
+        label: z.string().trim().min(1).max(80),
+      }),
+    )
+    .max(20)
+    .default([
+      { key: "degree", label: "Degree" },
+      { key: "ethnicity", label: "Ethnicity" },
+      { key: "mbti", label: "MBTI" },
+      { key: "favArtist", label: "Favourite artist" },
+    ]),
+
   primaryColour: colour.default("#2727DC"),
   secondaryColour: colour.default("#FF5252"),
   backgroundColour: colour.default("#F9F9FB"),

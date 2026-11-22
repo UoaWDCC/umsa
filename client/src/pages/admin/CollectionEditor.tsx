@@ -1,7 +1,11 @@
+import { Link } from "react-router-dom";
+import ConfirmDialog from "../../components/admin/ConfirmDialog";
 import { useEffect, useRef, useState } from "react";
 import ImageUploadField from "../../components/admin/ImageUploadField";
 import {
   FiArrowLeft,
+  FiChevronsLeft,
+  FiChevronsRight,
   FiArrowRight,
   FiEdit2,
   FiFileText,
@@ -22,7 +26,14 @@ import { apiErrorMessage } from "../../lib/api";
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "datetime-local" | "select" | "image" | "url";
+  type?:
+    | "date-time"
+    | "text"
+    | "textarea"
+    | "datetime-local"
+    | "select"
+    | "image"
+    | "url";
   options?: readonly string[];
   optionLabels?: Record<string, string>;
   required?: boolean;
@@ -35,6 +46,8 @@ type Props = {
   primary: string;
   secondary?: string;
   thumb?: string;
+  actions?: React.ReactNode;
+  filters?: { label: string; test: (row: Row) => boolean }[];
 };
 const SINGULAR = {
   members: "member",
@@ -42,6 +55,7 @@ const SINGULAR = {
   sponsors: "sponsor",
   gallery: "photo",
   faqs: "question",
+  albums: "album",
 };
 function emptyDraft(fields: Field[]) {
   return Object.fromEntries(
@@ -60,7 +74,7 @@ function localDate(value: unknown) {
 }
 function formatValue(value: unknown, field?: Field) {
   if (
-    field?.type === "datetime-local" &&
+    (field?.type === "datetime-local" || field?.type === "date-time") &&
     typeof value === "string" &&
     !Number.isNaN(Date.parse(value))
   ) {
@@ -81,6 +95,8 @@ export default function CollectionEditor({
   primary,
   secondary,
   thumb,
+  actions,
+  filters,
 }: Props) {
   const query = useCollection<Row>(collection);
   const create = useCreate<Row>(collection);
@@ -89,6 +105,8 @@ export default function CollectionEditor({
   const [draft, setDraft] = useState<Record<string, unknown> | null>(null);
   const [original, setOriginal] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Row | null>(null);
+  const [filter, setFilter] = useState(0);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
@@ -110,9 +128,15 @@ export default function CollectionEditor({
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
   const openEditor = (row?: Row) => {
-    const next = { ...emptyDraft(fields), ...row };
+    const next: Record<string, unknown> = { ...emptyDraft(fields), ...row };
+    if (collection === "members")
+      for (const field of fields.filter((f) => f.name.startsWith("facts.")))
+        next[field.name] =
+          (row?.facts as Record<string, string> | undefined)?.[
+            field.name.slice(6)
+          ] ?? "";
     for (const field of fields)
-      if (field.type === "datetime-local")
+      if (field.type === "datetime-local" || field.type === "date-time")
         next[field.name] = localDate(next[field.name]);
     if (collection === "members" && !next.committee) next.committee = "other";
     setEditingId(row?.id ?? null);
@@ -133,10 +157,23 @@ export default function CollectionEditor({
     try {
       const payload = { ...draft };
       for (const field of fields) {
-        if (field.type === "datetime-local" && payload[field.name])
+        if (
+          (field.type === "datetime-local" || field.type === "date-time") &&
+          payload[field.name]
+        )
           payload[field.name] = new Date(
             String(payload[field.name]),
           ).toISOString();
+      }
+      if (collection === "members") {
+        const facts = { ...((payload.facts as Record<string, string>) ?? {}) };
+        for (const key of Object.keys(payload).filter((k) =>
+          k.startsWith("facts."),
+        )) {
+          facts[key.slice(6)] = String(payload[key]);
+          delete payload[key];
+        }
+        payload.facts = facts;
       }
       if (editingId)
         await update.mutateAsync({ ...payload, id: editingId } as Row);
@@ -149,28 +186,34 @@ export default function CollectionEditor({
       setError(apiErrorMessage(err));
     }
   };
-  const deleteRow = async (row: Row) => {
-    if (
-      !window.confirm(`Delete ${String(row[primary])}? This cannot be undone.`)
-    )
-      return;
+  const deleteRow = async () => {
+    if (!deleting) return;
     try {
-      await remove.mutateAsync(row.id);
-      setNotice(`Deleted ${String(row[primary])}.`);
+      await remove.mutateAsync(deleting.id);
+      setNotice(`Deleted ${String(deleting[primary])}.`);
+      setDeleting(null);
     } catch {
-      /* mutation error is shown below */
+      return;
     }
   };
-  const matches = (query.data ?? []).filter((row) =>
-    fields.some(
-      (field) =>
-        field.type !== "image" &&
-        String(row[field.name] ?? "")
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-    ),
+  const matches = (query.data ?? []).filter(
+    (row) =>
+      (!filters || filters[filter].test(row)) &&
+      fields.some(
+        (field) =>
+          field.type !== "image" &&
+          String(row[field.name] ?? "")
+            .toLowerCase()
+            .includes(search.trim().toLowerCase()),
+      ),
   );
-  const pageSize = collection === "gallery" ? Math.max(matches.length, 1) : 15;
+  if (collection === "events")
+    matches.sort(
+      (a, b) =>
+        (filter === 1 ? -1 : 1) *
+        (Date.parse(String(a.eventDate)) - Date.parse(String(b.eventDate))),
+    );
+  const pageSize = 12;
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const currentPage = Math.min(page, pages);
   const visible = matches.slice(
@@ -186,10 +229,33 @@ export default function CollectionEditor({
             <span className="admin-count">{query.data.length}</span>
           )}
         </h1>
-        <button className="admin-button" onClick={() => openEditor()}>
-          <FiPlus size={15} /> Add {noun}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {actions}
+          <button className="admin-button" onClick={() => openEditor()}>
+            <FiPlus size={15} /> Add {noun}
+          </button>
+        </div>
       </div>
+      {filters && (
+        <div className="admin-tabs mb-5">
+          {filters.map((option, index) => (
+            <button
+              key={option.label}
+              aria-pressed={filter === index}
+              className={filter === index ? "is-active" : ""}
+              onClick={() => {
+                setFilter(index);
+                setPage(1);
+              }}
+            >
+              {option.label}{" "}
+              <span className="ml-1 opacity-60">
+                {query.data?.filter(option.test).length ?? 0}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="admin-toolbar">
         <div className="admin-search">
           <FiSearch size={16} />
@@ -256,7 +322,6 @@ export default function CollectionEditor({
             </button>
           ) : (
             <>
-              <p>Your first {noun} will appear here.</p>
               <button className="admin-button" onClick={() => openEditor()}>
                 <FiPlus /> Add {noun}
               </button>
@@ -264,7 +329,9 @@ export default function CollectionEditor({
           )}
         </div>
       )}
-      <ul className="admin-record-list">
+      <ul
+        className={`admin-record-list ${["events", "members", "sponsors"].includes(collection) ? "admin-card-grid" : ""}`}
+      >
         {visible.map((row) => (
           <li key={row.id} className="admin-record">
             {thumb && row[thumb] ? (
@@ -272,6 +339,11 @@ export default function CollectionEditor({
                 className="admin-record-image"
                 src={String(row[thumb])}
                 alt=""
+                style={
+                  collection === "sponsors"
+                    ? { objectFit: "contain" }
+                    : undefined
+                }
               />
             ) : (
               <span className="admin-record-image grid place-items-center text-accent1-primary">
@@ -306,7 +378,10 @@ export default function CollectionEditor({
               aria-label={`Delete ${String(row[primary])}`}
               disabled={remove.isPending}
               className="rounded-lg p-2.5 text-gray-500 hover:bg-red-50 hover:text-red-700"
-              onClick={() => void deleteRow(row)}
+              onClick={() => {
+                remove.reset();
+                setDeleting(row);
+              }}
             >
               <FiTrash2 size={15} />
             </button>
@@ -322,6 +397,14 @@ export default function CollectionEditor({
           </span>
           {pages > 1 && (
             <div className="flex items-center gap-4">
+              <button
+                aria-label="First page"
+                disabled={currentPage === 1}
+                className="disabled:opacity-30"
+                onClick={() => setPage(1)}
+              >
+                <FiChevronsLeft />
+              </button>
               <button
                 aria-label="Previous page"
                 disabled={currentPage === 1}
@@ -341,10 +424,30 @@ export default function CollectionEditor({
               >
                 <FiArrowRight />
               </button>
+              <button
+                aria-label="Last page"
+                disabled={currentPage === pages}
+                className="disabled:opacity-30"
+                onClick={() => setPage(pages)}
+              >
+                <FiChevronsRight />
+              </button>
             </div>
           )}
         </div>
       )}
+      <ConfirmDialog
+        open={!!deleting}
+        title={`Delete ${deleting?.[primary] ?? noun}?`}
+        busy={remove.isPending}
+        error={remove.isError ? apiErrorMessage(remove.error) : undefined}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => void deleteRow()}
+      >
+        {collection === "events"
+          ? "The event will be removed. Its photo album and photos will be kept in Gallery."
+          : "This cannot be undone."}
+      </ConfirmDialog>
       <dialog
         ref={dialog}
         className="admin-editor-dialog admin-console"
@@ -378,7 +481,7 @@ export default function CollectionEditor({
                   <label
                     className="admin-label"
                     htmlFor={
-                      field.type === "image"
+                      field.type === "image" || field.type === "date-time"
                         ? undefined
                         : `${collection}-${field.name}`
                     }
@@ -390,7 +493,46 @@ export default function CollectionEditor({
                       </span>
                     )}
                   </label>
-                  {field.type === "image" ? (
+                  {field.type === "date-time" ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      <label className="text-xs">
+                        Date
+                        <input
+                          id={`${collection}-${field.name}`}
+                          type="date"
+                          required={field.required}
+                          className="admin-input mt-2"
+                          value={String(draft[field.name] ?? "").split("T")[0]}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              [field.name]: `${e.target.value}T${String(draft[field.name] ?? "").split("T")[1] || "18:00"}`,
+                            })
+                          }
+                        />
+                      </label>
+                      <label className="text-xs">
+                        Time
+                        <input
+                          type="time"
+                          required={field.required}
+                          className="admin-input mt-2"
+                          value={
+                            String(draft[field.name] ?? "").split("T")[1] || ""
+                          }
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              [field.name]: `${String(draft[field.name] ?? "").split("T")[0] || localDate(new Date().toISOString()).split("T")[0]}T${e.target.value}`,
+                            })
+                          }
+                        />
+                      </label>
+                      <span className="col-span-2 text-xs text-foreground-secondary">
+                        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                      </span>
+                    </div>
+                  ) : field.type === "image" ? (
                     <ImageUploadField
                       value={String(draft[field.name] ?? "")}
                       folder={
@@ -454,6 +596,14 @@ export default function CollectionEditor({
                   )}
                 </div>
               ))}
+              {collection === "events" && editingId && (
+                <Link
+                  className="text-sm underline"
+                  to={`/admin/gallery?album=${editingId}`}
+                >
+                  Open photo album →
+                </Link>
+              )}
               {error && (
                 <p
                   role="alert"

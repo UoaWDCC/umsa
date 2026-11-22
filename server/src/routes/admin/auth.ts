@@ -1,3 +1,4 @@
+import { serializeAdmin } from "../../utils/adminAccess.js";
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -52,7 +53,7 @@ router.post(
         ...cookieOptions(),
         maxAge: SESSION_MAX_AGE_MS,
       });
-      res.json({ email: user.email });
+      res.json(serializeAdmin(user));
     } catch {
       sendError(res, 500, "INTERNAL_ERROR", "Unable to log in");
     }
@@ -65,7 +66,7 @@ router.post("/logout", (_req: Request, res: Response) => {
 });
 
 router.get("/me", requireAdmin, (_req: Request, res: Response) => {
-  res.json({ email: res.locals.admin.email });
+  res.json(res.locals.admin);
 });
 
 export default router;

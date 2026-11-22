@@ -1,13 +1,23 @@
 import AdminList from "../../components/AdminList";
-import { useMutation } from "@tanstack/react-query";
+import PermissionFields from "../../components/admin/PermissionFields";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FiSend } from "react-icons/fi";
 import { api, apiErrorMessage } from "../../lib/api";
-
+import type { Permission } from "../../lib/adminAccess";
 export default function AdminAdder() {
   const [email, setEmail] = useState("");
+  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const cache = useQueryClient();
   const invitation = useMutation({
-    mutationFn: (to: string) => api.post("/admin/send-invite", { to }),
+    mutationFn: (delivery: "email" | "link") =>
+      api.post<{ ok: boolean; invitationUrl?: string }>("/admin/send-invite", {
+        to: email.trim(),
+        permissions,
+        delivery,
+      }),
+    onSuccess: () =>
+      cache.invalidateQueries({ queryKey: ["admin", "invitations"] }),
   });
   return (
     <>
@@ -17,45 +27,75 @@ export default function AdminAdder() {
       <section className="admin-panel mb-7">
         <h2 className="mb-5">Invite an admin</h2>
         <form
+          className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault();
-            invitation.mutate(email.trim());
+            invitation.mutate("email");
           }}
         >
-          <label htmlFor="admin-invite-email" className="admin-label">
+          <label className="admin-label">
             Email address
-          </label>
-          <div className="flex flex-wrap items-start gap-3">
             <input
-              id="admin-invite-email"
               type="email"
-              autoComplete="email"
               required
+              autoComplete="email"
+              className="admin-input mt-2 max-w-md"
               value={email}
               disabled={invitation.isPending}
               onChange={(event) => {
                 setEmail(event.target.value);
                 invitation.reset();
               }}
-              className="admin-input max-w-md"
-              placeholder="name@example.com"
             />
+          </label>
+          <PermissionFields
+            value={permissions}
+            onChange={(value) => {
+              setPermissions(value);
+              invitation.reset();
+            }}
+            disabled={invitation.isPending}
+          />
+          <div className="flex flex-wrap gap-3">
             <button
-              type="submit"
               className="admin-button"
-              disabled={invitation.isPending}
+              disabled={invitation.isPending || !permissions.length}
             >
-              <FiSend size={14} />
+              <FiSend />
               {invitation.isPending ? "Sending…" : "Send invitation"}
             </button>
+            <button
+              type="button"
+              className="admin-button secondary"
+              disabled={invitation.isPending || !permissions.length}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity())
+                  invitation.mutate("link");
+              }}
+            >
+              Create invite link
+            </button>
           </div>
+          {invitation.data?.data.invitationUrl && (
+            <label className="admin-label">
+              Invitation link
+              <input
+                readOnly
+                className="admin-input mt-2"
+                value={invitation.data.data.invitationUrl}
+                onFocus={(event) => event.target.select()}
+              />
+            </label>
+          )}
           {invitation.isSuccess && (
-            <p role="status" className="mt-4 text-sm">
-              Invitation sent to {email}.
+            <p role="status" className="text-sm">
+              {invitation.data?.data.invitationUrl
+                ? "Invitation link created."
+                : `Invitation sent to ${email}.`}
             </p>
           )}
           {invitation.isError && (
-            <p role="alert" className="mt-4 text-sm text-red-700">
+            <p role="alert" className="text-sm text-red-700">
               {apiErrorMessage(invitation.error)}
             </p>
           )}
