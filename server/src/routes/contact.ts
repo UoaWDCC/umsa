@@ -26,6 +26,16 @@ const limit = rateLimit({
     ),
 });
 
+router.get("/status", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    available: Boolean(
+      process.env.RESEND_API_KEY?.trim() &&
+      process.env.CONTACT_FROM_EMAIL?.trim(),
+    ),
+  });
+});
+
 router.post("/", limit, validate(schema), async (req, res) => {
   const settings = await SiteSettings.findOne({ key: "site" })
     .select("contactEmail")

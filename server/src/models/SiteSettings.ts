@@ -30,6 +30,7 @@ const fields = Object.fromEntries(
 const schema = new Schema<SiteSettings & { key: string }>(
   {
     ...fields,
+    clubYear: { type: Number, min: 2000, max: 2100 },
     eventCategories: { type: [String], default: undefined },
     sponsorAreas: { type: [String], default: undefined },
     committeeGroups: {

@@ -1,22 +1,45 @@
 import { useSiteAppearance, useSiteSettings } from "../hooks/useSiteSettings";
 import { NavLink } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import UMSALogo from "./UMSALogo.png";
 
 export default function NewNavbar() {
   const settings = useSiteAppearance();
   const savedSettings = useSiteSettings();
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const mobileMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isOpen) {
+        setIsOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const outside = (event: PointerEvent) => {
+      if (
+        !mobileMenu.current?.contains(event.target as Node) &&
+        !menuButton.current?.contains(event.target as Node)
+      )
+        setIsOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [isOpen]);
   const [openMenu, setOpenMenu] = useState<"about" | "events" | null>(null);
   const linkClass =
     "text-[16px] whitespace-nowrap font-normal uppercase [font-family:'Sekuya'] text-accent1-primary transition-colors hover:text-blue-700";
 
   const dropdownItem =
-    "px-4 py-2 text-[14px] uppercase [font-family:'Sekuya'] text-accent1-primary hover:bg-[#e6e6fa]";
+    "px-4 py-2 text-[14px] uppercase [font-family:'Sekuya'] text-accent1-primary hover:bg-blue-50";
 
   const loginClass =
-    "rounded-full bg-accent2-primary px-5 py-[3px] text-[14px] uppercase text-white [font-family:'Sekuya'] " +
-    "shadow-[0_3px_0_#B3202B] transition-transform hover:translate-y-[1px] hover:shadow-[0_2px_0_#B3202B]";
+    "rounded-full bg-[var(--color-action-secondary)] px-5 py-[3px] text-[14px] uppercase text-white [font-family:'Sekuya'] " +
+    "shadow-[0_3px_0_var(--color-red-900)] transition-transform hover:translate-y-[1px] hover:shadow-[0_2px_0_var(--color-red-900)]";
 
   return (
     <nav className="relative flex h-[55px] items-center bg-background-primary border-b border-gray-150 px-[24px]">
@@ -49,7 +72,7 @@ export default function NewNavbar() {
             className={linkClass}
             aria-expanded={openMenu === "about"}
             aria-controls="about-menu"
-            onClick={() => setOpenMenu("about")}
+            onClick={() => setOpenMenu(openMenu === "about" ? null : "about")}
             onKeyDown={(e) => {
               if (e.key === "Escape") setOpenMenu(null);
             }}
@@ -58,7 +81,7 @@ export default function NewNavbar() {
           </button>
           {openMenu === "about" && (
             <div id="about-menu" className="absolute left-0 top-full z-50 pt-2">
-              <div className="flex min-w-[180px] flex-col rounded-md border border-[#2727DC] bg-background-primary py-2 shadow-lg">
+              <div className="flex min-w-[180px] flex-col rounded-md border border-accent1-primary bg-background-primary py-2 shadow-lg">
                 <NavLink to="/about" className={dropdownItem}>
                   About Us
                 </NavLink>
@@ -96,7 +119,7 @@ export default function NewNavbar() {
             className={linkClass}
             aria-expanded={openMenu === "events"}
             aria-controls="events-menu"
-            onClick={() => setOpenMenu("events")}
+            onClick={() => setOpenMenu(openMenu === "events" ? null : "events")}
             onKeyDown={(e) => {
               if (e.key === "Escape") setOpenMenu(null);
             }}
@@ -108,7 +131,7 @@ export default function NewNavbar() {
               id="events-menu"
               className="absolute left-0 top-full z-50 pt-2"
             >
-              <div className="flex min-w-[180px] flex-col rounded-md border border-[#2727DC] bg-background-primary py-2 shadow-lg">
+              <div className="flex min-w-[180px] flex-col rounded-md border border-accent1-primary bg-background-primary py-2 shadow-lg">
                 <NavLink to="/events" className={dropdownItem}>
                   Events
                 </NavLink>
@@ -140,6 +163,9 @@ export default function NewNavbar() {
 
       <div className="ml-auto md:hidden">
         <button
+          ref={menuButton}
+          aria-expanded={isOpen}
+          aria-controls="mobile-navigation"
           onClick={() => setIsOpen(!isOpen)}
           className="block p-2 text-accent1-primary"
           aria-label="Toggle menu"
@@ -162,7 +188,11 @@ export default function NewNavbar() {
       </div>
 
       {isOpen && (
-        <div className="md:hidden absolute left-0 top-full z-50 w-full border-b border-gray-150 bg-background-primary">
+        <div
+          id="mobile-navigation"
+          ref={mobileMenu}
+          className="md:hidden absolute left-0 top-full z-50 w-full border-b border-gray-150 bg-background-primary"
+        >
           <div className="flex flex-col gap-3 px-8 py-8 text-left">
             <NavLink
               to="/"

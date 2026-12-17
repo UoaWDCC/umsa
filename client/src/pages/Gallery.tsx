@@ -7,38 +7,52 @@ import {
   FiExternalLink,
   FiX,
 } from "react-icons/fi";
+import { useAlbumPhotos } from "../hooks/useAlbumPhotos";
 import Pagination from "../components/ui/Pagination";
 import PageHeader from "../components/ui/PageHeader";
 import { useCollection } from "../hooks/useCollection";
-import type { Album, GalleryItem } from "../types/content";
+import type { Album } from "../types/content";
 
 export default function Gallery() {
   const albums = useCollection<Album>("albums");
-  const photos = useCollection<GalleryItem>("gallery");
   const [params] = useSearchParams();
   const id = params.get("album");
   const selected = albums.data?.find((a) => a.id === id || a.title === id);
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const dialog = useRef<HTMLDialogElement>(null);
-  const shown = (photos.data ?? []).filter((p) => p.albumId === selected?.id);
-  const index = shown.findIndex((p) => p.id === active);
-  const photo = shown[index];
-  const pages = Math.max(1, Math.ceil(shown.length / 24));
-  const current = Math.min(page, pages);
+  const grid = useRef<HTMLDivElement>(null);
+  const photos = useAlbumPhotos(selected?.id, page);
+  const viewerPage = active === null ? page : Math.floor(active / 24) + 1;
+  const viewer = useAlbumPhotos(
+    selected?.id,
+    viewerPage,
+    active !== null,
+    false,
+  );
+  const shown = photos.data?.items ?? [];
+  const photo = active === null ? undefined : viewer.data?.items[active % 24];
+  const total =
+    viewer.data?.total ?? photos.data?.total ?? selected?.photoCount ?? 0;
+  const pages = photos.data?.pages ?? 1;
+  const current = photos.data?.page ?? page;
   const step = (direction: number) =>
-    setActive(
-      shown[(index + direction + shown.length) % shown.length]?.id ?? null,
+    setActive((index) =>
+      index === null ? null : (index + direction + total) % Math.max(total, 1),
     );
   useEffect(() => {
     document.title = "Photos | UMSA";
   }, []);
   useEffect(() => {
-    if (photo && !dialog.current?.open) dialog.current?.showModal();
-    else if (!photo && dialog.current?.open) dialog.current.close();
-  }, [photo]);
-  const loading = albums.isPending || photos.isPending;
-  const failed = albums.isError || photos.isError;
+    if (active !== null && !dialog.current?.open) dialog.current?.showModal();
+    else if (active === null && dialog.current?.open) dialog.current.close();
+  }, [active]);
+  useEffect(() => {
+    setPage(1);
+    setActive(null);
+  }, [id]);
+  const loading = albums.isPending || (Boolean(selected) && photos.isPending);
+  const failed = albums.isError || (Boolean(selected) && photos.isError);
   return (
     <section className="px-6 pb-20">
       <PageHeader
@@ -144,12 +158,15 @@ export default function Gallery() {
                 {selected.description}
               </p>
             )}
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {shown.slice((current - 1) * 24, current * 24).map((item) => (
+            <div
+              ref={grid}
+              className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4"
+            >
+              {shown.map((item, index) => (
                 <button
                   key={item.id}
                   className="rounded-lg bg-white p-2 text-left shadow-md transition-transform hover:-translate-y-1"
-                  onClick={() => setActive(item.id)}
+                  onClick={() => setActive((current - 1) * 24 + index)}
                   aria-label={`View ${item.caption || "photo"}`}
                 >
                   <img
@@ -174,7 +191,10 @@ export default function Gallery() {
             <Pagination
               page={current}
               pages={pages}
-              onChange={setPage}
+              onChange={(next) => {
+                setPage(next);
+                grid.current?.scrollIntoView({ block: "start" });
+              }}
               label="Photo pages"
             />
           </>
@@ -199,7 +219,7 @@ export default function Gallery() {
           }
         }}
       >
-        {photo && (
+        {active !== null && (
           <>
             <button
               autoFocus
@@ -209,26 +229,44 @@ export default function Gallery() {
             >
               <FiX size={26} />
             </button>
-            <figure
-              className="flex h-full flex-col items-center justify-center px-14 py-20"
-              onClick={(event) => {
-                if (event.target === event.currentTarget) setActive(null);
-              }}
-            >
-              <img
-                src={photo.src}
-                alt={photo.caption || selected?.title || "Event photo"}
-                className="max-h-[70dvh] max-w-full object-contain"
-                onClick={(event) => event.stopPropagation()}
-              />
-              <figcaption className="mt-5 text-center text-sm text-white">
-                {photo.caption}
-                <span className="block mt-2 opacity-60">
-                  {index + 1} / {shown.length}
-                </span>
-              </figcaption>
-            </figure>
-            {shown.length > 1 && (
+            {viewer.isPending && (
+              <p role="status" className="text-center text-white">
+                Loading photo…
+              </p>
+            )}
+            {viewer.isError && (
+              <div role="alert" className="text-center text-white">
+                Couldn’t load this photo.{" "}
+                <button
+                  className="underline"
+                  onClick={() => void viewer.refetch()}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+            {photo && (
+              <figure
+                className="flex h-full flex-col items-center justify-center px-14 py-20"
+                onClick={(event) => {
+                  if (event.target === event.currentTarget) setActive(null);
+                }}
+              >
+                <img
+                  src={photo.src}
+                  alt={photo.caption || selected?.title || "Event photo"}
+                  className="max-h-[70dvh] max-w-full object-contain"
+                  onClick={(event) => event.stopPropagation()}
+                />
+                <figcaption className="mt-5 text-center text-sm text-white">
+                  {photo.caption}
+                  <span className="block mt-2 opacity-60">
+                    {active + 1} / {total}
+                  </span>
+                </figcaption>
+              </figure>
+            )}
+            {total > 1 && (
               <>
                 <button
                   aria-label="Previous photo"

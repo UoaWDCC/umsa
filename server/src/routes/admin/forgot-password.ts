@@ -9,6 +9,10 @@ import bcrypt from "bcryptjs";
 import { tokenValidator } from "../../utils/tokenValidation.js";
 import { changePasswordLimit } from "../../middleware/rateLimit.js";
 
+import { createHash } from "node:crypto";
+import Token from "../../models/TokenModel.js";
+import { updatePassword } from "../../utils/updatePassword.js";
+
 const router = express.Router();
 
 // limited so nobody can spam someone's inbox with reset emails
@@ -18,11 +22,15 @@ router.post(
   validate(adminEmailSchema),
   async (req: Request, res: Response) => {
     const resend = getResend();
-    if (!resend) {
+    const from = process.env.CONTACT_FROM_EMAIL?.trim();
+    if (!resend || !from) {
       return sendError(res, 503, "INTERNAL_ERROR", "Email is not configured");
     }
     const { to } = req.body;
-    const url = new URL("/admin/reset-password", process.env.CLIENT_ORIGIN || "http://localhost:5173");
+    const url = new URL(
+      "/admin/reset-password",
+      process.env.CLIENT_ORIGIN || "http://localhost:5173",
+    );
 
     // same reply whether or not the email is an admin,
     // so this route can't be used to find out which emails are admins
@@ -39,52 +47,50 @@ router.post(
     const token = await createSecureToken(to, "forgot-password");
     url.searchParams.set("token", token);
 
-    const { error } = await resend.emails.send({
-      from: process.env.CONTACT_FROM_EMAIL || "UMSA <onboarding@resend.dev>",
-      to,
-      subject: "UMSA Admin Password Reset",
-      html: `<a href="${url}">Reset Password</a>`,
-      replyTo: "umsa@projects.wdcc.co.nz",
-    });
-
-    if (error) {
-      return sendError(
-        res,
-        500,
-        "INTERNAL_ERROR",
-        "Unable to send invite email",
+    try {
+      const { error } = await resend.emails.send({
+        from,
+        to,
+        subject: "UMSA Admin Password Reset",
+        text: "Reset your password: " + url.toString(),
+      });
+      if (error) throw new Error("Email rejected");
+    } catch {
+      await Token.updateOne(
+        { token_hash: createHash("sha256").update(token).digest("hex") },
+        { $set: { is_revoked: true } },
       );
+      console.error("Unable to deliver password reset email");
     }
 
     res.status(200).json(genericReply);
   },
 );
 
-router.post("/reset-password", validate(resetPasswordSchema), async (req: Request, res: Response) => {
-  const { newPassword, token } = req.body;
-  if (!newPassword || !token) {
-    return sendError(res, 400, "BAD_REQUEST", "Missing Fields");
-  }
-
-  try {
-    const tokenOk = await tokenValidator(token, "forgot-password");
-    const email = tokenOk.user_id;
-    const newPasswordHash = await bcrypt.hash(newPassword, 12);
-    const admin = await AdminUser.findOne({ email: email });
-
-    if (!admin) {
-      return sendError(res, 404, "NOT_FOUND", "Account not found");
+router.post(
+  "/reset-password",
+  validate(resetPasswordSchema),
+  async (req: Request, res: Response) => {
+    const { newPassword, token } = req.body;
+    try {
+      const reset = await tokenValidator(token, "forgot-password");
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+      const user = await updatePassword(reset.user_id, passwordHash, {
+        resetId: reset.id,
+      });
+      if (!user) throw new Error("Invalid reset");
+      return res
+        .status(200)
+        .json({ message: "Successful! Try logging in again" });
+    } catch {
+      return sendError(
+        res,
+        400,
+        "UNAUTHORIZED",
+        "This reset link is invalid or expired",
+      );
     }
-
-    await admin.updateOne({ passwordHash: newPasswordHash });
-
-    await tokenOk.updateOne({ is_revoked: true });
-    return res
-      .status(200)
-      .json({ message: "Successful! Try logging in again" });
-  } catch {
-    return sendError(res, 400, "UNAUTHORIZED", "Unauthorized");
-  }
-});
+  },
+);
 
 export default router;

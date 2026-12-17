@@ -37,20 +37,31 @@ export const collectionSchemas = {
     favArtist: text,
     bio: text,
   }),
-  events: z.object({
-    eventName: required,
-    eventImage: url,
-    eventLink: url,
-    eventDescription: text,
-    eventDate: date,
-    eventTag: z.string().trim().min(1).max(80),
-    albumTitle: text,
-    albumCover: url,
-    albumDescription: text,
-    albumLink: url,
-    location: text,
-    album: text,
-  }),
+  events: z
+    .object({
+      eventName: required,
+      eventImage: url,
+      eventLink: url,
+      eventDescription: text,
+      eventDate: date,
+      eventEndDate: z.union([z.literal(""), date]).default(""),
+      eventTag: z.string().trim().min(1).max(80),
+      albumTitle: text,
+      albumCover: url,
+      albumDescription: text,
+      albumLink: url,
+      location: text,
+      album: text,
+    })
+    .refine(
+      (value) =>
+        !value.eventEndDate ||
+        Date.parse(value.eventEndDate) > Date.parse(value.eventDate),
+      {
+        message: "End time must be after the start time",
+        path: ["eventEndDate"],
+      },
+    ),
   sponsors: z.object({
     name: required,
     offer: required,

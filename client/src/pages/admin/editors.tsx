@@ -1,3 +1,4 @@
+import { eventHasEnded } from "../../lib/eventDates";
 import OptionsEditor from "../../components/admin/OptionsEditor";
 import { useSiteSettings } from "../../hooks/useSiteSettings";
 import { useCollection } from "../../hooks/useCollection";
@@ -33,7 +34,7 @@ const eventFields: Field[] = [
   { name: "eventName", label: "Event name", required: true },
   {
     name: "eventDate",
-    label: "When",
+    label: "Starts",
     type: "date-time",
     required: true,
   },
@@ -44,6 +45,7 @@ const eventFields: Field[] = [
     options: EVENT_TAGS,
     required: true,
   },
+  { name: "eventEndDate", label: "Ends (optional)", type: "date-time" },
   { name: "location", label: "Location" },
   { name: "eventDescription", label: "Description", type: "textarea" },
   { name: "eventImage", label: "Image", type: "image" },
@@ -144,11 +146,19 @@ export const EventsEditor = () => {
       filters={[
         {
           label: "Upcoming",
-          test: (r) => Date.parse(String(r.eventDate)) >= Date.now(),
+          test: (r) =>
+            !eventHasEnded({
+              eventDate: String(r.eventDate),
+              eventEndDate: String(r.eventEndDate || ""),
+            }),
         },
         {
           label: "Past",
-          test: (r) => Date.parse(String(r.eventDate)) < Date.now(),
+          test: (r) =>
+            eventHasEnded({
+              eventDate: String(r.eventDate),
+              eventEndDate: String(r.eventEndDate || ""),
+            }),
         },
         { label: "All", test: () => true },
       ]}

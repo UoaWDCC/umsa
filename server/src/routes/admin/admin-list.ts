@@ -130,8 +130,10 @@ router.delete("/:id", async (req, res) => {
         );
       await Token.updateMany(
         {
-          $or: [{ invitedBy: user.id }, { user_id: user.email }],
-          scope: "create-admin-account",
+          $or: [
+            { invitedBy: user.id, scope: "create-admin-account" },
+            { user_id: user.email },
+          ],
           is_revoked: false,
         },
         { $set: { is_revoked: true } },

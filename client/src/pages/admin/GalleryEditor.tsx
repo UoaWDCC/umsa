@@ -1,3 +1,7 @@
+import { useMutation } from "@tanstack/react-query";
+import { api } from "../../lib/api";
+import { useAlbumPhotos } from "../../hooks/useAlbumPhotos";
+import Pagination from "../../components/ui/Pagination";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -42,7 +46,6 @@ type AlbumDraft = {
 };
 export default function GalleryEditor() {
   const albums = useCollection<Album>("albums");
-  const photos = useCollection<GalleryItem>("gallery");
   const createAlbum = useCreate<Album>("albums");
   const updateAlbum = useUpdate<Album>("albums");
   const removeAlbum = useRemove("albums");
@@ -55,7 +58,14 @@ export default function GalleryEditor() {
   const id = params.get("album");
   const selected = albums.data?.find((a) => a.id === id);
   const [search, setSearch] = useState("");
+  const [selection, setSelection] = useState<Set<string>>(new Set());
+  const [moveTo, setMoveTo] = useState("");
+  const [deleteSelected, setDeleteSelected] = useState(false);
   const [page, setPage] = useState(1);
+  const [albumPage, setAlbumPage] = useState(1);
+  const [albumFilter, setAlbumFilter] = useState("all");
+  const [albumSort, setAlbumSort] = useState("newest");
+  const photos = useAlbumPhotos(selected?.id, page);
   const [queue, setQueue] = useState<Upload[]>([]);
   const [uploading, setUploading] = useState(false);
   const [draft, setDraft] = useState<AlbumDraft | null>(null);
@@ -87,10 +97,52 @@ export default function GalleryEditor() {
     if (editor && !dialog.current?.open) dialog.current?.showModal();
     if (!editor && dialog.current?.open) dialog.current.close();
   }, [editor]);
-  const albumPhotos = (photos.data ?? []).filter((p) => p.albumId === id);
-  const pages = Math.max(1, Math.ceil(albumPhotos.length / 24));
-  const current = Math.min(page, pages);
-  const shown = albumPhotos.slice((current - 1) * 24, current * 24);
+  const albumPhotos = photos.data?.items ?? [];
+  const pages = photos.data?.pages ?? 1;
+  const current = photos.data?.page ?? 1;
+  const shown = albumPhotos;
+  const filteredAlbums = (albums.data ?? [])
+    .filter(
+      (album) =>
+        album.title.toLowerCase().includes(search.toLowerCase()) &&
+        (albumFilter === "all" ||
+          (albumFilter === "photos"
+            ? album.photoCount > 0
+            : albumFilter === "empty"
+              ? !album.photoCount
+              : !!album.eventId)),
+    )
+    .sort((a, b) =>
+      albumSort === "name"
+        ? a.title.localeCompare(b.title)
+        : albumSort === "photos"
+          ? b.photoCount - a.photoCount
+          : (b.eventDate || b.createdAt || "").localeCompare(
+              a.eventDate || a.createdAt || "",
+            ),
+    );
+  const albumPages = Math.max(1, Math.ceil(filteredAlbums.length / 12));
+  const currentAlbumPage = Math.min(albumPage, albumPages);
+  const bulk = useMutation({
+    mutationFn: (action: "move" | "delete") =>
+      api.post("/admin/gallery/bulk", {
+        ids: [...selection],
+        action,
+        albumId: moveTo,
+      }),
+    onSuccess: async (_response, action) => {
+      setSelection(new Set());
+      setMoveTo("");
+      setDeleteSelected(false);
+      setNotice(action === "move" ? "Photos moved." : "Photos deleted.");
+      await Promise.all(
+        ["gallery", "albums"].map((key) =>
+          cache.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+      await cache.invalidateQueries({ queryKey: ["admin", "summary"] });
+    },
+  });
   const chooseAlbum = (albumId?: string) => {
     if (uploadLock.current) return;
     if (queue.some((item) => item.status === "failed")) {
@@ -100,6 +152,8 @@ export default function GalleryEditor() {
     }
     setParams(albumId ? { album: albumId } : {});
     setQueue([]);
+    setSelection(new Set());
+    setMoveTo("");
     setPage(1);
     setNotice("");
     setError("");
@@ -278,12 +332,12 @@ export default function GalleryEditor() {
           )}
         </div>
       </div>
-      {(albums.isPending || photos.isPending) && (
+      {(albums.isPending || (Boolean(selected) && photos.isPending)) && (
         <p role="status" className="admin-panel">
           Loading gallery…
         </p>
       )}
-      {(albums.isError || photos.isError) && (
+      {(albums.isError || (Boolean(selected) && photos.isError)) && (
         <p role="alert" className="admin-panel">
           Could not load the gallery.{" "}
           <button
@@ -324,14 +378,42 @@ export default function GalleryEditor() {
               aria-label="Search albums"
               placeholder="Search albums…"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setAlbumPage(1);
+              }}
             />
+            <select
+              className="admin-input max-w-48"
+              aria-label="Filter albums"
+              value={albumFilter}
+              onChange={(e) => {
+                setAlbumFilter(e.target.value);
+                setAlbumPage(1);
+              }}
+            >
+              <option value="all">All albums</option>
+              <option value="photos">With photos</option>
+              <option value="empty">Empty albums</option>
+              <option value="event">Event albums</option>
+            </select>
+            <select
+              className="admin-input max-w-48"
+              aria-label="Sort albums"
+              value={albumSort}
+              onChange={(e) => {
+                setAlbumSort(e.target.value);
+                setAlbumPage(1);
+              }}
+            >
+              <option value="newest">Newest first</option>
+              <option value="name">Name</option>
+              <option value="photos">Most photos</option>
+            </select>
           </div>
           <div className="admin-album-grid">
-            {(albums.data ?? [])
-              .filter((a) =>
-                a.title.toLowerCase().includes(search.toLowerCase()),
-              )
+            {filteredAlbums
+              .slice((currentAlbumPage - 1) * 12, currentAlbumPage * 12)
               .map((album) => (
                 <article key={album.id} className="admin-panel !p-4">
                   <button
@@ -360,10 +442,18 @@ export default function GalleryEditor() {
                 </article>
               ))}
           </div>
-          {albums.data?.length === 0 && (
+          <Pagination
+            page={currentAlbumPage}
+            pages={albumPages}
+            onChange={setAlbumPage}
+            label="Album pages"
+          />
+          {filteredAlbums.length === 0 && (
             <div className="admin-empty">
               <FiFolder size={30} />
-              <h2>No albums yet</h2>
+              <h2>
+                {albums.data?.length ? "No matching albums" : "No albums yet"}
+              </h2>
             </div>
           )}
         </>
@@ -448,9 +538,84 @@ export default function GalleryEditor() {
               </Link>
             </p>
           )}
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <button
+              className="admin-button secondary"
+              disabled={uploading || bulk.isPending || !shown.length}
+              onClick={() =>
+                setSelection(new Set(shown.map((photo) => photo.id)))
+              }
+            >
+              Select page
+            </button>
+            {selection.size > 0 && (
+              <>
+                <span className="text-sm">{selection.size} selected</span>
+                <button
+                  className="text-sm underline"
+                  disabled={bulk.isPending}
+                  onClick={() => setSelection(new Set())}
+                >
+                  Clear selection
+                </button>
+                <select
+                  className="admin-input max-w-60"
+                  aria-label="Move selected photos to"
+                  value={moveTo}
+                  onChange={(e) => setMoveTo(e.target.value)}
+                  disabled={uploading || bulk.isPending}
+                >
+                  <option value="">Choose destination album</option>
+                  {albums.data
+                    ?.filter((album) => album.id !== selected.id)
+                    .map((album) => (
+                      <option key={album.id} value={album.id}>
+                        {album.title}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  className="admin-button secondary"
+                  disabled={!moveTo || uploading || bulk.isPending}
+                  onClick={() => bulk.mutate("move")}
+                >
+                  Move photos
+                </button>
+                <button
+                  className="admin-button danger"
+                  disabled={uploading || bulk.isPending}
+                  onClick={() => setDeleteSelected(true)}
+                >
+                  Delete selected
+                </button>
+              </>
+            )}
+            {bulk.isError && (
+              <p role="alert" className="text-sm text-red-700">
+                {apiErrorMessage(bulk.error)}
+              </p>
+            )}
+          </div>
           <div className="admin-photo-grid">
             {shown.map((photo) => (
               <article className="admin-panel !p-3" key={photo.id}>
+                <label className="mb-3 flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${photo.caption || "photo"}`}
+                    checked={selection.has(photo.id)}
+                    disabled={uploading || bulk.isPending}
+                    onChange={(e) =>
+                      setSelection((current) => {
+                        const next = new Set(current);
+                        if (e.target.checked) next.add(photo.id);
+                        else next.delete(photo.id);
+                        return next;
+                      })
+                    }
+                  />
+                  Select
+                </label>
                 <button
                   className="w-full text-left"
                   disabled={uploading}
@@ -502,7 +667,7 @@ export default function GalleryEditor() {
               </article>
             ))}
           </div>
-          {!albumPhotos.length && !photos.isPending && (
+          {!albumPhotos.length && !photos.isPending && !photos.isError && (
             <div className="admin-empty">
               <FiFolder size={30} />
               <h2>No photos yet</h2>
@@ -574,6 +739,20 @@ export default function GalleryEditor() {
           </div>
         </>
       )}
+      <ConfirmDialog
+        open={deleteSelected}
+        title={`Delete ${selection.size} photos?`}
+        confirmLabel="Delete photos"
+        busy={bulk.isPending}
+        error={bulk.isError ? apiErrorMessage(bulk.error) : undefined}
+        onCancel={() => {
+          setDeleteSelected(false);
+          bulk.reset();
+        }}
+        onConfirm={() => bulk.mutate("delete")}
+      >
+        The selected photos will be removed from this gallery.
+      </ConfirmDialog>
       <dialog
         ref={dialog}
         className="admin-editor-dialog admin-console"

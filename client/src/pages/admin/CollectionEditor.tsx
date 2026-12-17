@@ -1,5 +1,12 @@
+import { useEventClock } from "../../hooks/useEventClock";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "../../components/admin/ConfirmDialog";
+import UnsavedChanges from "../../components/admin/UnsavedChanges";
+import {
+  eventLocalInput,
+  eventInputToIso,
+  EVENT_TIME_ZONE,
+} from "../../lib/eventDates";
 import { useEffect, useRef, useState } from "react";
 import ImageUploadField from "../../components/admin/ImageUploadField";
 import {
@@ -67,10 +74,7 @@ function emptyDraft(fields: Field[]) {
 }
 function localDate(value: unknown) {
   if (typeof value !== "string" || !value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return eventLocalInput(value);
 }
 function formatValue(value: unknown, field?: Field) {
   if (
@@ -79,6 +83,8 @@ function formatValue(value: unknown, field?: Field) {
     !Number.isNaN(Date.parse(value))
   ) {
     return new Date(value).toLocaleString("en-NZ", {
+      timeZone: EVENT_TIME_ZONE,
+      timeZoneName: "short",
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -98,6 +104,7 @@ export default function CollectionEditor({
   actions,
   filters,
 }: Props) {
+  useEventClock(collection === "events");
   const query = useCollection<Row>(collection);
   const create = useCreate<Row>(collection);
   const update = useUpdate<Row>(collection);
@@ -120,13 +127,6 @@ export default function CollectionEditor({
     if (draft && !dialog.current?.open) dialog.current?.showModal();
     if (!draft && dialog.current?.open) dialog.current.close();
   }, [draft]);
-  useEffect(() => {
-    const beforeUnload = (event: BeforeUnloadEvent) => {
-      if (dirty) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
-  }, [dirty]);
   const openEditor = (row?: Row) => {
     const next: Record<string, unknown> = { ...emptyDraft(fields), ...row };
     if (collection === "members")
@@ -161,9 +161,7 @@ export default function CollectionEditor({
           (field.type === "datetime-local" || field.type === "date-time") &&
           payload[field.name]
         )
-          payload[field.name] = new Date(
-            String(payload[field.name]),
-          ).toISOString();
+          payload[field.name] = eventInputToIso(String(payload[field.name]));
       }
       if (collection === "members") {
         const facts = { ...((payload.facts as Record<string, string>) ?? {}) };
@@ -222,6 +220,7 @@ export default function CollectionEditor({
   );
   return (
     <>
+      <UnsavedChanges dirty={dirty || uploading} />
       <div className="admin-page-heading">
         <h1>
           {title}
@@ -528,8 +527,19 @@ export default function CollectionEditor({
                           }
                         />
                       </label>
+                      {!field.required && draft[field.name] ? (
+                        <button
+                          type="button"
+                          className="col-span-2 justify-self-start text-sm underline"
+                          onClick={() =>
+                            setDraft({ ...draft, [field.name]: "" })
+                          }
+                        >
+                          Clear end time
+                        </button>
+                      ) : null}
                       <span className="col-span-2 text-xs text-foreground-secondary">
-                        {Intl.DateTimeFormat().resolvedOptions().timeZone}
+                        {EVENT_TIME_ZONE}
                       </span>
                     </div>
                   ) : field.type === "image" ? (

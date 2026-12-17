@@ -69,7 +69,7 @@ export default function Team() {
     document.title = "Meet the Team | UMSA";
   }, []);
 
-  const { data, isPending, isError } = useMembers();
+  const { data, isPending, isError, refetch, isFetching } = useMembers();
   const teamData = (data ?? []).map((member) => ({
     ...member,
     committee: member.committee ?? ("other" as CommitteeName),
@@ -98,7 +98,16 @@ export default function Team() {
       </div>
       {isPending && <p role="status">Loading the team…</p>}
       {isError && (
-        <p role="alert">Unable to load the team. Please try again.</p>
+        <div role="alert">
+          <p>Unable to load the team.</p>
+          <button
+            className="mt-3 underline"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            Try again
+          </button>
+        </div>
       )}
       {!isPending && !isError && teamData.length === 0 && (
         <p className="text-center text-foreground-secondary">
@@ -129,6 +138,11 @@ export default function Team() {
           ) : null;
         })}
       </div>
+      {!isPending && !isError && !teamData.length && (
+        <p className="py-8 text-center">
+          The committee will be announced here soon.
+        </p>
+      )}
       {/* DESKTOP VIEW */}
       <div className="relative">
         {/* DECORATIONS */}
@@ -225,7 +239,8 @@ export default function Team() {
 
           "
         >
-          <span className="text-accent2-primary">UMSA</span> 2026 <br />
+          <span className="text-accent2-primary">UMSA</span> {settings.clubYear}{" "}
+          <br />
           Committee
         </p>
       </div>

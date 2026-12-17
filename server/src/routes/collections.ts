@@ -13,7 +13,10 @@ const serialize = (doc: { id: string; data: unknown }) => ({
   id: doc.id,
 });
 
-for (const [collection, schema] of Object.entries(collectionSchemas)) {
+for (const collection of Object.keys(
+  collectionSchemas,
+) as (keyof typeof collectionSchemas)[]) {
+  const schema = collectionSchemas[collection];
   if (collection === "albums") continue;
   publicCollections.get(`/${collection}`, async (_req, res) => {
     const records = await SiteRecord.find({ resource: collection }).sort({

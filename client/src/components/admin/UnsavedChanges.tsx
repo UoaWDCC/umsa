@@ -4,7 +4,9 @@ import { useBlocker } from "react-router-dom";
 export default function UnsavedChanges({ dirty }: { dirty: boolean }) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      dirty && currentLocation.pathname !== nextLocation.pathname,
+      dirty &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
   );
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();

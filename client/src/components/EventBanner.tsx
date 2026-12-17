@@ -1,3 +1,4 @@
+import { EVENT_TIME_ZONE } from "../lib/eventDates";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
@@ -10,7 +11,7 @@ import { UMSA_LINKTREE, type Album, type EventRecord } from "../types/content";
 type Props = { event: EventRecord & { isDone: boolean }; index: number };
 const PINK = {
   fill: "bg-red-50",
-  ink: "text-accent2-primary",
+  ink: "text-[var(--color-accent2-ink)]",
   rule: "border-accent2-primary",
   shadow: "drop-shadow(10px 15px 0 var(--color-accent2-primary))",
 };
@@ -21,7 +22,7 @@ const LILAC = {
   shadow: "drop-shadow(10px 15px 0 var(--color-accent1-primary))",
 };
 const PILL =
-  "ml-[12%] flex h-[7cqw] min-h-11 w-[80%] items-center justify-center gap-[1.4cqw] rounded-full font-heading text-[clamp(9px,1.9cqw,16px)] tracking-[.14em] uppercase text-white transition-transform hover:scale-105 ";
+  "ml-[12%] flex h-[7cqw] min-h-11 w-[80%] items-center justify-center gap-[1.4cqw] rounded-full font-heading text-[clamp(9px,1.9cqw,16px)] tracking-[.14em] uppercase transition-transform hover:scale-105 ";
 const LABEL =
   "font-heading text-[clamp(12px,1.7cqw,15px)] tracking-[.1em] uppercase underline";
 const VALUE =
@@ -50,7 +51,9 @@ export default function EventBanner({ event, index }: Props) {
   const warm = index % 2 === 0;
   const body = warm ? PINK : LILAC;
   const plate = warm ? LILAC : PINK;
-  const pill = warm ? "bg-red-250" : "bg-accent1-secondary";
+  const pill = warm
+    ? "bg-red-250 text-[var(--color-accent2-ink)]"
+    : "bg-blue-250 text-[var(--color-accent1-ink)]";
   const open = mode === "open" || (mode === "auto" && hovered);
   const closeDetails = (returnFocus = false) => {
     clearHover();
@@ -60,11 +63,14 @@ export default function EventBanner({ event, index }: Props) {
   };
   const hasDetails = !event.isDone || !!event.eventDescription;
   const when = new Date(event.eventDate).toLocaleDateString("en-NZ", {
+    timeZone: EVENT_TIME_ZONE,
     weekday: "long",
     day: "numeric",
     month: "long",
   });
   const time = new Date(event.eventDate).toLocaleTimeString("en-NZ", {
+    timeZone: EVENT_TIME_ZONE,
+    timeZoneName: "short",
     hour: "numeric",
     minute: "2-digit",
   });
@@ -106,10 +112,23 @@ export default function EventBanner({ event, index }: Props) {
               className="absolute top-[21%] left-[7.8%] w-[8.4cqw]"
               tone={warm ? "red" : "blue"}
             />
-            <div className="absolute top-1/2 left-[24.7%] flex w-[40%] -translate-y-1/2 flex-col items-start gap-[2.2cqw]">
+            <div className="absolute top-1/2 left-[24.7%] flex w-[40%] -translate-y-1/2 flex-col items-start gap-[1.2cqw]">
+              {!event.isDone && (
+                <time
+                  dateTime={event.eventDate}
+                  className={`font-heading text-[clamp(11px,1.5cqw,13px)] leading-relaxed ${body.ink}`}
+                >
+                  {new Date(event.eventDate).toLocaleDateString("en-NZ", {
+                    timeZone: EVENT_TIME_ZONE,
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </time>
+              )}
               <h3
                 title={event.eventName}
-                className={`line-clamp-2 break-words font-heading text-[clamp(16px,4.6cqw,46px)] sm:line-clamp-3 leading-[1.05] ${body.ink}`}
+                className={`line-clamp-2 break-words font-heading text-[clamp(16px,4.6cqw,46px)] sm:line-clamp-2 leading-[1.05] ${body.ink}`}
               >
                 {event.eventName}
               </h3>
@@ -119,7 +138,10 @@ export default function EventBanner({ event, index }: Props) {
                     to={`/gallery?album=${encodeURIComponent(event.id)}`}
                     className={PILL + pill}
                   >
-                    <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
+                    <Starburst
+                      className="w-[2.4cqw] shrink-0"
+                      tone={warm ? "red" : "blue"}
+                    />
                     See photos
                   </Link>
                 )
@@ -130,7 +152,10 @@ export default function EventBanner({ event, index }: Props) {
                   rel="noopener noreferrer"
                   className={PILL + pill}
                 >
-                  <Starburst className="w-[2.4cqw] shrink-0" tone="cream" />
+                  <Starburst
+                    className="w-[2.4cqw] shrink-0"
+                    tone={warm ? "red" : "blue"}
+                  />
                   Sign up
                 </a>
               )}

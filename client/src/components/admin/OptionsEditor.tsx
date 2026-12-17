@@ -10,7 +10,7 @@ type Key =
   | "sponsorAreas"
   | "committeeGroups"
   | "memberFacts";
-type Option = { key: string; label: string };
+type Option = { key: string; label: string; originalLabel?: string };
 export default function OptionsEditor({
   name,
   title,
@@ -24,12 +24,16 @@ export default function OptionsEditor({
   const [items, setItems] = useState<Option[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [previousValues, setPreviousValues] = useState<SiteSettings[Key]>([]);
   const keyed = name === "committeeGroups" || name === "memberFacts";
   const open = () => {
     if (!settings.data) return;
+    setPreviousValues(settings.data[name]);
     setItems(
       settings.data[name].map((v) =>
-        typeof v === "string" ? { key: v, label: v } : { ...v },
+        typeof v === "string"
+          ? { key: v, label: v, originalLabel: v }
+          : { ...v },
       ),
     );
     setError("");
@@ -53,12 +57,35 @@ export default function OptionsEditor({
     try {
       const response = await api.put<SiteSettings>(
         `/admin/settings/options/${name}`,
-        { values: keyed ? items : items.map((i) => i.label.trim()) },
+        {
+          values: keyed
+            ? items.map(({ key, label }) => ({ key, label: label.trim() }))
+            : items.map((i) => i.label.trim()),
+          previousValues,
+          renames: keyed
+            ? []
+            : items
+                .filter(
+                  (item) =>
+                    item.originalLabel &&
+                    item.originalLabel !== item.label.trim(),
+                )
+                .map((item) => ({
+                  from: item.originalLabel,
+                  to: item.label.trim(),
+                })),
+        },
       );
       cache.setQueryData(["settings", "site"], response.data);
+      await Promise.all(
+        ["events", "members", "sponsors", "albums"].map((key) =>
+          cache.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
       dialog.current?.close();
     } catch (err) {
       setError(apiErrorMessage(err));
+      void cache.invalidateQueries({ queryKey: ["settings", "site"] });
     } finally {
       setBusy(false);
     }

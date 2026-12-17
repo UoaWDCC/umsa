@@ -1,3 +1,4 @@
+import { useContactStatus } from "../hooks/useContactStatus";
 import { useSiteAppearance } from "../hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { api, apiErrorMessage } from "../lib/api";
@@ -25,6 +26,7 @@ const FIELD =
 
 export default function Contact() {
   const settings = useSiteAppearance();
+  const emailStatus = useContactStatus();
   const ROWS: Row[] = [
     {
       label: "Email",
@@ -57,7 +59,7 @@ export default function Contact() {
     setStatus("sending");
     setError("");
     try {
-      await api.post("/contact", form);
+      await api.post("/contact", form, { timeout: 15000 });
       setStatus("sent");
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
@@ -126,54 +128,100 @@ export default function Contact() {
         </Reveal>
 
         <Reveal from="right">
-          <form onSubmit={submit} className="mt-8 ml-auto max-w-xl space-y-3">
-            <input
-              className={FIELD}
-              aria-label="Your name"
-              autoComplete="name"
-              placeholder="Your name"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-            <input
-              className={FIELD}
-              type="email"
-              aria-label="Your email"
-              autoComplete="email"
-              placeholder="Your email"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-            <textarea
-              className={`${FIELD} min-h-32 resize-y`}
-              aria-label="Your message"
-              placeholder="Your message"
-              required
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-            />
+          {emailStatus.data?.available ? (
+            <form onSubmit={submit} className="mt-8 ml-auto max-w-xl space-y-4">
+              <label className="block text-sm font-medium">
+                Your name
+                <input
+                  maxLength={200}
+                  className={FIELD + " mt-2"}
+                  aria-label="Your name"
+                  autoComplete="name"
+                  placeholder="Your name"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Your email
+                <input
+                  maxLength={254}
+                  className={FIELD + " mt-2"}
+                  type="email"
+                  aria-label="Your email"
+                  autoComplete="email"
+                  placeholder="Your email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Your message
+                <textarea
+                  maxLength={5000}
+                  className={`${FIELD} mt-2 min-h-32 resize-y`}
+                  aria-label="Your message"
+                  placeholder="Your message"
+                  required
+                  value={form.message}
+                  onChange={(e) =>
+                    setForm({ ...form, message: e.target.value })
+                  }
+                />
+              </label>
+              <Button type="submit" disabled={status === "sending"}>
+                {status === "sending" ? "Sending…" : "Send message"}
+              </Button>
+              {error && (
+                <p role="alert" className="text-sm text-accent2-primary">
+                  {error}{" "}
+                  <a
+                    className="underline"
+                    href={`mailto:${settings.contactEmail}`}
+                  >
+                    Email UMSA
+                  </a>
+                </p>
+              )}
 
-            <Button type="submit" disabled={status === "sending"}>
-              {status === "sending" ? "Sending…" : "Send message"}
-            </Button>
-            {error && (
-              <p role="alert" className="text-sm text-accent2-primary">
-                {error}
+              {status === "sent" && (
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-2 text-sm text-accent1-primary"
+                >
+                  <FiMail /> Message sent. Thanks for getting in touch.
+                </motion.p>
+              )}
+            </form>
+          ) : (
+            <div className="mt-8 ml-auto max-w-xl space-y-4">
+              <p role="status">
+                {emailStatus.isPending
+                  ? "Checking contact form…"
+                  : "The contact form is currently unavailable."}
               </p>
-            )}
-
-            {status === "sent" && (
-              <motion.p
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 text-sm text-accent1-primary"
-              >
-                <FiMail /> Message sent. Thanks for getting in touch.
-              </motion.p>
-            )}
-          </form>
+              {!emailStatus.isPending && (
+                <a
+                  className="inline-flex rounded-full bg-accent1-primary px-6 py-3 text-white"
+                  href={`mailto:${settings.contactEmail}`}
+                >
+                  Email UMSA
+                </a>
+              )}
+              {emailStatus.isError && (
+                <button
+                  className="ml-4 underline"
+                  type="button"
+                  onClick={() => void emailStatus.refetch()}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
         </Reveal>
       </div>
     </section>

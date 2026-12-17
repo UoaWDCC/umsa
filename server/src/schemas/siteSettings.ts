@@ -63,6 +63,7 @@ export const siteSettingsSchema = z.object({
       { key: "favArtist", label: "Favourite artist" },
     ]),
 
+  clubYear: z.number().int().min(2000).max(2100).default(2026),
   primaryColour: colour.default("#2727DC"),
   secondaryColour: colour.default("#FF5252"),
   backgroundColour: colour.default("#F9F9FB"),

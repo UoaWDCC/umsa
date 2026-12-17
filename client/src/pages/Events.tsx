@@ -1,3 +1,5 @@
+import { useEventClock } from "../hooks/useEventClock";
+import { eventHasEnded } from "../lib/eventDates";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Pagination from "../components/ui/Pagination";
@@ -21,6 +23,7 @@ function StarRow() {
 const PER_PAGE = 4;
 
 export default function Events() {
+  const now = useEventClock();
   const settings = useSiteAppearance();
   const pastSection = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
@@ -40,9 +43,8 @@ export default function Events() {
   const [page, setPage] = useState(1);
 
   const { upcoming, past } = useMemo(() => {
-    const now = new Date();
     const decorated = (events ?? [])
-      .map((e) => ({ ...e, isDone: new Date(e.eventDate) < now }))
+      .map((e) => ({ ...e, isDone: eventHasEnded(e, +now) }))
       .filter((e) => tag === "All" || e.eventTag === tag);
 
     return {
@@ -53,7 +55,7 @@ export default function Events() {
         .filter((e) => e.isDone)
         .sort((a, b) => +new Date(b.eventDate) - +new Date(a.eventDate)),
     };
-  }, [events, tag]);
+  }, [events, tag, now]);
 
   const pageCount = Math.max(1, Math.ceil(past.length / PER_PAGE));
   const currentPage = Math.min(page, pageCount);

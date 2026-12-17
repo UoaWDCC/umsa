@@ -1,3 +1,4 @@
+import { eventHasEnded } from "../lib/eventDates";
 import { useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import rightArrow from "../assets/right_arrow.svg";
@@ -54,7 +55,7 @@ export default function EventCarousel({ events }: { events: EventRecord[] }) {
           <motion.a
             key={event.id}
             href={
-              new Date(event.eventDate) < new Date()
+              eventHasEnded(event)
                 ? albums.data?.some(
                     (a) => a.id === event.id && a.photoCount > 0,
                   )
@@ -63,9 +64,7 @@ export default function EventCarousel({ events }: { events: EventRecord[] }) {
                 : event.eventLink || "/events"
             }
             target={
-              new Date(event.eventDate) >= new Date() && event.eventLink
-                ? "_blank"
-                : undefined
+              !eventHasEnded(event) && event.eventLink ? "_blank" : undefined
             }
             rel={event.eventLink ? "noopener noreferrer" : undefined}
             className="mx-auto block w-full max-w-56"

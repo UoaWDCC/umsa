@@ -1,7 +1,6 @@
 import { serializeAdmin } from "../../utils/adminAccess.js";
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
 import AdminUser from "../../models/AdminUser.js";
 import { requireAdmin } from "../../middleware/requireAdmin.js";
 import { validate } from "../../middleware/validate.js";
@@ -10,9 +9,8 @@ import { sendError } from "../../utils/apiError.js";
 import { loginRateLimit } from "../../middleware/rateLimit.js";
 import {
   ADMIN_COOKIE,
-  SESSION_MAX_AGE_MS,
   cookieOptions,
-  jwtSecret,
+  startSession,
 } from "../../utils/adminSession.js";
 
 const router = Router();
@@ -46,13 +44,7 @@ router.post(
         );
       }
 
-      const token = jwt.sign({ sub: user.id, email: user.email }, jwtSecret(), {
-        expiresIn: "7d",
-      });
-      res.cookie(ADMIN_COOKIE, token, {
-        ...cookieOptions(),
-        maxAge: SESSION_MAX_AGE_MS,
-      });
+      startSession(res, user);
       res.json(serializeAdmin(user));
     } catch {
       sendError(res, 500, "INTERNAL_ERROR", "Unable to log in");

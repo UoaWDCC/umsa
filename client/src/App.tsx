@@ -1,3 +1,5 @@
+import { useEventClock } from "./hooks/useEventClock";
+import { eventHasEnded } from "./lib/eventDates";
 import { useSiteAppearance } from "./hooks/useSiteSettings";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
@@ -85,7 +87,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
 
           <motion.p
             className="max-w-[20rem] text-center font-heading text-[10px] leading-[2] tracking-[0.22em] break-words
-              text-red-200 uppercase md:col-start-3 md:row-start-1 md:max-w-[22rem] md:self-start md:justify-self-end
+              text-[var(--color-accent2-ink)] uppercase md:col-start-3 md:row-start-1 md:max-w-[22rem] md:self-start md:justify-self-end
               md:text-right md:text-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -95,7 +97,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
           </motion.p>
 
           <motion.p
-            className="max-w-[20rem] text-center font-heading text-[9px] leading-[2] tracking-[0.18em] text-red-200
+            className="max-w-[20rem] text-center font-heading text-[9px] leading-[2] tracking-[0.18em] text-[var(--color-accent2-ink)]
               uppercase md:col-start-1 md:row-start-1 md:max-w-[17rem] md:self-end md:justify-self-start md:text-left
               md:text-[11px]"
             initial={{ opacity: 0 }}
@@ -196,6 +198,7 @@ function TeamPreview() {
 }
 
 export default function App() {
+  const now = useEventClock();
   const settings = useSiteAppearance();
   const { data: content, isPending, isFetching, refetch } = useHomeContent();
   const {
@@ -240,7 +243,7 @@ export default function App() {
   }
 
   const featuredEvents = (events ?? [])
-    .map((e) => ({ ...e, isDone: new Date(e.eventDate) < new Date() }))
+    .map((e) => ({ ...e, isDone: eventHasEnded(e, now) }))
     .sort(
       (a, b) =>
         Number(a.isDone) - Number(b.isDone) ||

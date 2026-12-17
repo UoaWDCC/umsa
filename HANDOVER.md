@@ -16,3 +16,7 @@ Deploy this branch before relying on these permissions on the live website. The 
 ## Updating club details
 
 Use **Signup & contact** in the CMS to change the official contact email, social links and yearly membership form. The membership link is shared by the navigation, signup page and About-page Join button. The contact email is also the recipient for website enquiries. Email delivery still needs the server sender settings above.
+
+Use **Site settings → Branding** to set the club year, colours and logos. Category and area renames also update the existing records. Options that are still in use cannot be removed until those records are moved. Event dates and times use Auckland time; an optional end time keeps an event current until it finishes. Without an end time, it remains current until the end of its Auckland date.
+
+When email sending is not configured, the public contact page provides a direct email link. Invitations can still be shared using **Create invite link**. Set a verified sender in the deployment environment before enabling website email delivery.

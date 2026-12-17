@@ -8,13 +8,19 @@ type Album = {
   externalLink: string;
   eventId?: string;
   photoCount: number;
+  createdAt?: string;
+  eventDate?: string;
 };
 export const legacyAlbumId = (name: string) =>
   `legacy:${Buffer.from(name).toString("base64url")}`;
-export async function albumCatalog() {
-  const records = await SiteRecord.find({
-    resource: { $in: ["events", "albums", "gallery"] },
-  }).sort({ createdAt: 1, _id: 1 });
+type CatalogRecord = {
+  id: string;
+  resource: string;
+  data: unknown;
+  count?: number;
+  createdAt?: Date;
+};
+function buildCatalog(records: CatalogRecord[]) {
   const albums: Album[] = records
     .filter((r) => r.resource !== "gallery")
     .map((r) => {
@@ -23,6 +29,8 @@ export async function albumCatalog() {
         ? {
             id: r.id,
             eventId: r.id,
+            eventDate: d.eventDate,
+            createdAt: r.createdAt?.toISOString(),
             title: d.albumTitle || d.eventName,
             coverImage: d.albumCover || d.eventImage || "",
             description: d.albumDescription || "",
@@ -32,6 +40,7 @@ export async function albumCatalog() {
         : {
             id: r.id,
             title: d.title,
+            createdAt: r.createdAt?.toISOString(),
             coverImage: d.coverImage || "",
             description: d.description || "",
             externalLink: d.externalLink || "",
@@ -69,9 +78,65 @@ export async function albumCatalog() {
           albums.push(album);
         }
       }
-      album.photoCount++;
+      album.photoCount += r.count ?? 1;
       if (!album.coverImage) album.coverImage = d.src;
       return { ...d, id: r.id, albumId: album.id, album: album.title };
     });
   return { albums, photos };
+}
+
+export async function albumCatalog() {
+  const records = await SiteRecord.find({
+    resource: { $in: ["events", "albums", "gallery"] },
+  }).sort({ createdAt: 1, _id: 1 });
+  return buildCatalog(records);
+}
+export async function albumSummary() {
+  const [records, groups] = await Promise.all([
+    SiteRecord.find({ resource: { $in: ["events", "albums"] } })
+      .sort({ createdAt: 1, _id: 1 })
+      .select("resource data createdAt"),
+    SiteRecord.aggregate<{
+      _id: { albumId: string; album: string };
+      count: number;
+      firstId: unknown;
+      src: string;
+      createdAt: Date;
+    }>([
+      { $match: { resource: "gallery" } },
+      { $sort: { createdAt: 1, _id: 1 } },
+      {
+        $group: {
+          _id: {
+            albumId: { $ifNull: ["$data.albumId", ""] },
+            album: { $ifNull: ["$data.album", ""] },
+          },
+          count: { $sum: 1 },
+          firstId: { $first: "$_id" },
+          src: { $first: "$data.src" },
+          createdAt: { $first: "$createdAt" },
+        },
+      },
+      { $sort: { createdAt: 1, firstId: 1 } },
+    ]),
+  ]);
+  const summary = buildCatalog([
+    ...records,
+    ...groups.map((group) => ({
+      id: String(group.firstId),
+      resource: "gallery",
+      count: group.count,
+      createdAt: group.createdAt,
+      data: { ...group._id, src: group.src },
+    })),
+  ]);
+  return {
+    albums: summary.albums,
+    groups: groups.map((group) => ({
+      ...group._id,
+      resolvedAlbumId: summary.photos.find(
+        (photo) => photo.id === String(group.firstId),
+      )!.albumId,
+    })),
+  };
 }

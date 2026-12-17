@@ -8,6 +8,7 @@ import mongoose, { Document, Schema } from "mongoose";
 export interface IAdminUserDocument extends Document {
   email: string;
   passwordHash: string;
+  sessionVersion: number;
   role: AdminRole;
   permissions: Permission[];
 }
@@ -28,6 +29,7 @@ const AdminUserSchema = new Schema<IAdminUserDocument>(
       default: () => [...PERMISSIONS],
     },
     // only the bcrypt hash is ever stored
+    sessionVersion: { type: Number, default: 0 },
     passwordHash: { type: String, required: true, select: false },
   },
   { timestamps: true },

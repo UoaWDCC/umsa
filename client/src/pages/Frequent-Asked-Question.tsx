@@ -10,7 +10,7 @@ export default function FAQ() {
     document.title = "FAQ | UMSA";
   }, []);
 
-  const { data: faqs, isPending, isError } = useFaqs();
+  const { data: faqs, isPending, isError, refetch, isFetching } = useFaqs();
   const [openId, setOpenId] = useState<string | null>(null);
 
   return (
@@ -19,10 +19,31 @@ export default function FAQ() {
 
       <div className="mx-auto max-w-2xl px-6 pb-10">
         {isPending && (
-          <p className="text-center text-sm text-foreground-secondary">Loading…</p>
+          <p className="text-center text-sm text-foreground-secondary">
+            Loading…
+          </p>
         )}
 
-        {isError && <p role="alert" className="text-center text-accent2-primary">Unable to load FAQs. Please try again.</p>}
+        {isError && (
+          <div role="alert" className="text-center">
+            <p>Unable to load FAQs.</p>
+            <button
+              className="mt-3 underline"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+        {!isPending && !isError && !faqs?.length && (
+          <p className="py-8 text-center">
+            No questions have been added yet.{" "}
+            <a href="/contact" className="underline">
+              Get in touch
+            </a>
+          </p>
+        )}
         <div className="space-y-3">
           {(faqs ?? []).map((faq, i) => {
             const open = openId === faq.id;
@@ -37,8 +58,14 @@ export default function FAQ() {
                     <span className="font-heading text-sm text-accent1-primary">
                       {faq.question}
                     </span>
-                    <motion.span animate={{ rotate: open ? 180 : 0 }} transition={{ duration: 0.25 }}>
-                      <FiChevronDown className="text-accent2-primary" size={18} />
+                    <motion.span
+                      animate={{ rotate: open ? 180 : 0 }}
+                      transition={{ duration: 0.25 }}
+                    >
+                      <FiChevronDown
+                        className="text-accent2-primary"
+                        size={18}
+                      />
                     </motion.span>
                   </button>
 
@@ -48,7 +75,10 @@ export default function FAQ() {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: "auto", opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                        transition={{
+                          duration: 0.28,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
                       >
                         <p className="px-5 pb-5 text-sm leading-relaxed text-foreground-secondary">
                           {faq.answer}

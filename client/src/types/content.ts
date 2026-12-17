@@ -47,6 +47,7 @@ export type EventRecord = {
   eventLink: string;
   eventDescription: string;
   eventDate: string;
+  eventEndDate?: string;
   eventTag: EventTag;
   location: string;
 
@@ -95,4 +96,6 @@ export type Album = {
   externalLink: string;
   eventId?: string;
   photoCount: number;
+  createdAt?: string;
+  eventDate?: string;
 };
