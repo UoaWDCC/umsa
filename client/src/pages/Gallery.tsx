@@ -3,20 +3,149 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   FiArrowLeft,
   FiArrowRight,
-  FiCamera,
   FiExternalLink,
+  FiSearch,
   FiX,
 } from "react-icons/fi";
+import { useEvents } from "../hooks/useEvents";
 import { useAlbumPhotos } from "../hooks/useAlbumPhotos";
 import Pagination from "../components/ui/Pagination";
-import PageHeader from "../components/ui/PageHeader";
+import camera from "../assets/photos/camera.svg";
+import stars from "../assets/decor/Group 17.svg";
+import { useInView } from "motion/react";
+import "./Gallery.css";
 import { useCollection } from "../hooks/useCollection";
 import type { Album } from "../types/content";
 
+const ALBUMS_PER_PAGE = 2;
+
+function AlbumStack({ album, index }: { album: Album; index: number }) {
+  const [params] = useSearchParams();
+  const target = new URLSearchParams(params);
+  target.set("album", album.id);
+  const link = useRef<HTMLAnchorElement>(null);
+  const visible = useInView(link, { once: true, margin: "300px" });
+  const previews = useAlbumPhotos(
+    album.id,
+    1,
+    visible && album.photoCount > 1,
+    false,
+    5,
+  );
+  const cover = album.coverImage || previews.data?.items[0]?.src;
+  const extras =
+    previews.data?.items.filter((item) => item.src !== cover).slice(0, 4) ?? [];
+  return (
+    <Link
+      ref={link}
+      to={`?${target}`}
+      className={`album-stack ${index % 2 ? "album-stack-reverse" : ""}`}
+      aria-label={`${album.title}, ${album.photoCount} ${album.photoCount === 1 ? "photo" : "photos"}`}
+    >
+      {extras.map((item) => (
+        <span className="album-print" key={item.id}>
+          <img src={item.src} loading="lazy" alt="" />
+        </span>
+      ))}
+      <span className="album-print album-cover">
+        {cover && (
+          <img src={cover} alt="" loading={index === 0 ? "eager" : "lazy"} />
+        )}
+        <span>{album.title}</span>
+      </span>
+    </Link>
+  );
+}
+
+function AlbumList({ albums }: { albums: Album[] }) {
+  const [params, setParams] = useSearchParams();
+  const search = useRef<HTMLInputElement>(null);
+  const { data: events } = useEvents();
+  const names = new Map(events?.map((event) => [event.id, event.eventName]));
+  const query = params.get("q") ?? "";
+  const term = query.trim().toLowerCase();
+  const matches = albums.filter((album) =>
+    [album.title, names.get(album.eventId ?? album.id)].some((name) =>
+      name?.toLowerCase().includes(term),
+    ),
+  );
+  const pages = Math.ceil(matches.length / ALBUMS_PER_PAGE);
+  const requested = Number(params.get("page"));
+  const page =
+    Number.isInteger(requested) && requested > 0
+      ? Math.min(requested, pages || 1)
+      : 1;
+  const start = (page - 1) * ALBUMS_PER_PAGE;
+
+  const updateSearch = (value: string) => {
+    setParams(value ? { q: value } : {}, {
+      replace: true,
+      preventScrollReset: true,
+    });
+  };
+
+  return (
+    <>
+      <div role="search" className="album-search">
+        <FiSearch aria-hidden="true" size={22} />
+        <input
+          ref={search}
+          type="search"
+          aria-label="Search events and albums"
+          placeholder="Search events and albums"
+          value={query}
+          onChange={(e) => updateSearch(e.target.value)}
+        />
+        {query && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              updateSearch("");
+              search.current?.focus();
+            }}
+          >
+            <FiX size={22} />
+          </button>
+        )}
+      </div>
+      <p
+        role="status"
+        className={matches.length ? "sr-only" : "py-12 text-center"}
+      >
+        {matches.length
+          ? `${matches.length} albums, page ${page} of ${pages}`
+          : "No matching albums."}
+      </p>
+      {matches.slice(start, start + ALBUMS_PER_PAGE).map((album, i) => (
+        <div key={album.id}>
+          <AlbumStack album={album} index={i} />
+          {i === 0 && <img className="album-camera" src={camera} alt="" />}
+        </div>
+      ))}
+      <Pagination
+        page={page}
+        pages={pages}
+        label="Album pages"
+        onChange={(next) => {
+          const updated = new URLSearchParams(params);
+          if (next === 1) updated.delete("page");
+          else updated.set("page", String(next));
+          setParams(updated);
+        }}
+      />
+    </>
+  );
+}
+
 export default function Gallery() {
   const albums = useCollection<Album>("albums");
+  const published = albums.data?.filter((album) => album.photoCount > 0) ?? [];
   const [params] = useSearchParams();
   const id = params.get("album");
+  const listParams = new URLSearchParams(params);
+  listParams.delete("album");
+  const listUrl = listParams.size ? `/gallery?${listParams}` : "/gallery";
   const selected = albums.data?.find((a) => a.id === id || a.title === id);
   const [active, setActive] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -54,12 +183,20 @@ export default function Gallery() {
   const loading = albums.isPending || (Boolean(selected) && photos.isPending);
   const failed = albums.isError || (Boolean(selected) && photos.isError);
   return (
-    <section className="px-6 pb-20">
-      <PageHeader
-        title={selected ? selected.title : "Event"}
-        accent={selected ? "" : "Photos"}
-      />
-      <div className="mx-auto max-w-6xl">
+    <section className="gallery-page">
+      <header className="gallery-heading">
+        <h1 className="text-accent1-primary">
+          {selected ? (
+            selected.title
+          ) : (
+            <>
+              Event <span className="text-accent2-primary">Photos</span>
+            </>
+          )}
+        </h1>
+        <img src={stars} alt="" />
+      </header>
+      <div className={id ? "mx-auto max-w-6xl px-6" : ""}>
         {loading && (
           <p role="status" className="py-12 text-center">
             Loading photos…
@@ -72,7 +209,7 @@ export default function Gallery() {
               className="underline"
               onClick={() => {
                 void albums.refetch();
-                void photos.refetch();
+                if (selected) void photos.refetch();
               }}
             >
               Try again
@@ -82,53 +219,21 @@ export default function Gallery() {
         {!failed && !loading && id && !selected && (
           <p className="text-center">
             This album was not found.{" "}
-            <Link className="underline" to="/gallery">
+            <Link className="underline" to={listUrl}>
               See all albums
             </Link>
           </p>
         )}
         {!id && !failed && !loading && (
           <>
-            <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-              {albums.data
-                ?.filter((album) => album.photoCount > 0)
-                .map((album, i) => (
-                  <Link
-                    key={album.id}
-                    to={`/gallery?album=${encodeURIComponent(album.id)}`}
-                    onClick={() => setPage(1)}
-                    className="group rounded-xl border border-gray-150 bg-white p-4 shadow-[5px_7px_0_var(--color-accent1-primary)] transition-transform hover:-translate-y-1"
-                    style={{ rotate: `${i % 2 ? 1 : -1}deg` }}
-                  >
-                    {album.coverImage ? (
-                      <img
-                        src={album.coverImage}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-[4/3] w-full rounded-lg bg-blue-50 object-cover"
-                      />
-                    ) : (
-                      <div className="grid aspect-[4/3] place-items-center rounded-lg bg-blue-50 text-accent1-primary">
-                        <FiCamera size={42} />
-                      </div>
-                    )}
-                    <h2 className="mt-5 break-words font-heading text-lg text-accent1-primary">
-                      {album.title}
-                    </h2>
-                    <p className="mt-2 mb-1 text-xs text-foreground-secondary">
-                      {album.photoCount
-                        ? `${album.photoCount} ${album.photoCount === 1 ? "photo" : "photos"}`
-                        : album.externalLink
-                          ? "View album"
-                          : "Photos coming soon"}
-                    </p>
-                  </Link>
-                ))}
-            </div>
-            {!albums.data?.some((album) => album.photoCount > 0) && (
-              <p className="py-12 text-center">
-                Photos will appear here after our events.
-              </p>
+            {published.length > 0 && <AlbumList albums={published} />}
+            {!published.length && (
+              <>
+                <p className="album-empty">
+                  Photos will appear here after our events.
+                </p>
+                <img className="album-camera" src={camera} alt="" />
+              </>
             )}
           </>
         )}
@@ -137,7 +242,7 @@ export default function Gallery() {
             <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
               <Link
                 className="inline-flex items-center gap-2 text-sm text-accent1-primary"
-                to="/gallery"
+                to={listUrl}
               >
                 <FiArrowLeft />
                 All albums

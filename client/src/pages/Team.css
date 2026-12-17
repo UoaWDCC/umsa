@@ -1,0 +1,233 @@
+.committee-page {
+  container-type: inline-size;
+  position: relative;
+  overflow: clip;
+  max-width: 1440px;
+  margin: auto;
+  padding-bottom: clamp(32px, 5vw, 72px);
+}
+
+.committee-page h1 {
+  padding: 4cqw 0 2cqw 2.4cqw;
+  font-size: 6.65cqw;
+  letter-spacing: 0;
+}
+
+.committee-page > p:not(.committee-year),
+.committee-page > [role] {
+  padding: 2rem;
+  text-align: center;
+}
+
+.committee-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4.6cqw;
+  padding-left: 12%;
+  padding-block: 1.45cqw;
+}
+
+.committee-row:nth-of-type(7n + 2) {
+  padding-left: 24%;
+}
+.committee-row:nth-of-type(7n + 3) {
+  padding-left: 14.8%;
+}
+.committee-row:nth-of-type(7n + 4) {
+  padding-left: 45%;
+}
+.committee-row:nth-of-type(7n + 5) {
+  padding-left: 52.5%;
+}
+.committee-row:nth-of-type(7n + 6) {
+  padding-left: 28%;
+}
+.committee-row:nth-of-type(7n) {
+  padding-left: 41%;
+  gap: 2.7cqw;
+}
+
+.committee-row > img {
+  position: absolute;
+  pointer-events: none;
+}
+
+.committee-glasses {
+  pointer-events: none;
+  position: absolute;
+  width: 28.6%;
+  top: 16%;
+  right: 5.8%;
+}
+.committee-glasses img:first-child {
+  position: absolute;
+  width: 129.7%;
+  max-width: none;
+  left: 1%;
+  top: 29%;
+  rotate: -13deg;
+}
+.committee-glasses img:last-child {
+  position: relative;
+  width: 100%;
+}
+.committee-red-pen {
+  width: 16%;
+  right: 1%;
+  top: 20%;
+}
+.committee-blue-pen {
+  width: 13%;
+  right: 5%;
+  top: 53%;
+}
+.committee-note {
+  width: 41%;
+  left: -0.6%;
+  top: 13%;
+}
+.committee-blue-eraser {
+  width: 6%;
+  right: 16%;
+  top: 32%;
+}
+.committee-red-eraser {
+  width: 8.6%;
+  right: 5%;
+  top: 60%;
+}
+
+.committee-card {
+  display: flex;
+  flex-direction: column;
+  width: 17.64cqw;
+  min-height: 22cqw;
+  padding: 1cqw 1.86cqw 1.25cqw;
+  border-radius: 0.7cqw;
+  box-shadow: 0.55cqw 0.7cqw var(--color-gray-200);
+  color: white;
+  font: max(12px, 0.97cqw)/1.24 var(--font-heading);
+  text-align: left;
+  overflow-wrap: anywhere;
+  rotate: -3deg;
+  transition:
+    rotate 0.22s,
+    translate 0.22s;
+}
+.committee-card > span {
+  width: 100%;
+}
+.committee-row .committee-card:nth-of-type(even) {
+  rotate: 2.6deg;
+}
+.committee-row .committee-card:nth-of-type(3) {
+  rotate: 6deg;
+}
+.committee-row:nth-of-type(2) .committee-card:first-of-type {
+  rotate: -5deg;
+}
+.committee-row:nth-of-type(4) .committee-card:nth-of-type(2) {
+  rotate: 0deg;
+  margin-top: 2cqw;
+}
+.committee-role {
+  font-size: max(13px, 1.25cqw);
+}
+.committee-portrait {
+  width: 100%;
+  aspect-ratio: 200 / 181;
+  object-fit: cover;
+  background: var(--color-background-primary);
+  border-radius: 0.7cqw;
+}
+.committee-icons {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-block: 1.1cqw 0.75cqw;
+}
+.committee-icons img {
+  width: 9%;
+}
+.committee-year {
+  font-size: 2.25cqw;
+  text-align: center;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 4cqw;
+}
+.committee-row:nth-of-type(7n) + .committee-year {
+  position: absolute;
+  bottom: 10cqw;
+  left: 5%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .committee-page .committee-row .committee-card:is(:hover, :focus-visible) {
+    rotate: 0deg;
+    translate: 0 -5px;
+  }
+}
+
+@container (width < 940px) {
+  .committee-page h1 {
+    padding: 7cqw 0;
+    text-align: center;
+    font-size: 7.6cqw;
+  }
+  .committee-page .committee-row:nth-of-type(n) {
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6cqw;
+    padding: 3cqw 0;
+  }
+  .committee-card {
+    width: 27cqw;
+    padding: 1.6cqw 2.7cqw 2.2cqw;
+    border-radius: 1.2cqw;
+  }
+  .committee-row > img {
+    display: none;
+  }
+  .committee-row .committee-glasses {
+    display: block;
+    right: 1%;
+    width: 20%;
+  }
+  .committee-row .committee-blue-pen {
+    display: block;
+    right: 3%;
+    top: 48%;
+  }
+  .committee-page .committee-row:nth-of-type(n) + .committee-year {
+    position: static;
+    font-size: 4cqw;
+  }
+}
+@container (width < 660px) {
+  .committee-page .committee-row:nth-of-type(n) {
+    gap: 8cqw 5cqw;
+    padding-block: 4cqw;
+  }
+  .committee-card {
+    width: 41cqw;
+    padding: 2.4cqw 3.6cqw 4cqw;
+    border-radius: 2cqw;
+    font-size: 11px;
+  }
+  .committee-portrait {
+    border-radius: 1.5cqw;
+  }
+  .committee-icons {
+    margin-block: 2.4cqw 1.8cqw;
+  }
+  .committee-row .committee-glasses {
+    top: -7cqw;
+    right: 1%;
+    width: 16%;
+  }
+  .committee-row .committee-blue-pen {
+    display: none;
+  }
+}

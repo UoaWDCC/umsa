@@ -49,7 +49,7 @@ const eventFields: Field[] = [
   { name: "location", label: "Location" },
   { name: "eventDescription", label: "Description", type: "textarea" },
   { name: "eventImage", label: "Image", type: "image" },
-  { name: "eventLink", label: "Link" },
+  { name: "eventLink", label: "Signup link (Google Form)", type: "url" },
 ];
 
 const sponsorFields: Field[] = [

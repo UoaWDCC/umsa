@@ -12,10 +12,11 @@ export function useAlbumPhotos(
   page: number,
   enabled = true,
   retainPreviousPage = true,
+  limit = 24,
 ) {
   return useQuery<PhotoPage>({
     ...publicReadOptions,
-    queryKey: ["gallery", "album", albumId, page],
+    queryKey: ["gallery", "album", albumId, page, limit],
     enabled: Boolean(albumId) && enabled,
     placeholderData: (previous, query) =>
       retainPreviousPage && query?.queryKey[2] === albumId
@@ -24,7 +25,7 @@ export function useAlbumPhotos(
     queryFn: ({ signal }) =>
       api
         .get<PhotoPage>(`/albums/${encodeURIComponent(albumId!)}/photos`, {
-          params: { page, limit: 24 },
+          params: { page, limit },
           signal,
           timeout: 10000,
         })

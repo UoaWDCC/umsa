@@ -1,4 +1,4 @@
-import trail from "../assets/event-trail.svg";
+import trail from "../assets/decor/trail.svg";
 
 export default function EventTrail({ className = "" }: { className?: string }) {
   return (
@@ -7,8 +7,8 @@ export default function EventTrail({ className = "" }: { className?: string }) {
       className={`pointer-events-none ${className}`}
       style={{
         backgroundImage: `url("${trail}")`,
-        backgroundSize: "100% auto",
-        backgroundPosition: "center top",
+        backgroundSize: "69.2% auto",
+        backgroundPosition: "40% top",
         backgroundRepeat: "repeat-y",
       }}
     />

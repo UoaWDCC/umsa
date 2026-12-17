@@ -6,19 +6,10 @@ import Pagination from "../components/ui/Pagination";
 import EventBanner from "../components/EventBanner";
 import EventTrail from "../components/EventTrail";
 import Reveal from "../components/ui/Reveal";
-import { Star } from "../components/ui/Decor";
+import stars from "../assets/decor/Group 17.svg";
+import "./Events.css";
 import { useEvents } from "../hooks/useEvents";
 import { useSiteAppearance } from "../hooks/useSiteSettings";
-
-function StarRow() {
-  return (
-    <div className="mt-4 flex items-center justify-center gap-3">
-      <Star size={20} tone="red" />
-      <Star size={20} tone="light" />
-      <Star size={20} tone="pink" />
-    </div>
-  );
-}
 
 const PER_PAGE = 4;
 
@@ -65,20 +56,20 @@ export default function Events() {
   );
 
   return (
-    <>
+    <div className="event-page">
+      <EventTrail className="absolute inset-x-0 top-[27cqw] bottom-0 -z-10 w-full" />
       <Reveal>
-        <header className="mx-auto max-w-6xl px-6 pt-12 pb-6 text-center">
-          <h1 className="text-4xl md:text-6xl">
+        <header className="event-heading">
+          <h1 className="event-title">
             <span className="text-accent2-primary">Upcoming </span>
             <span className="text-accent1-primary">Events</span>
           </h1>
-          <StarRow />
+          <img src={stars} alt="" />
         </header>
       </Reveal>
 
-      <div className="relative isolate mx-auto max-w-6xl px-6">
-        <EventTrail className="absolute inset-x-0 top-0 -z-10 h-full w-full" />
-        <div className="relative z-10 mb-8 flex flex-wrap justify-center gap-2">
+      <div className="event-list">
+        <div className="relative z-10 mt-4 mb-[clamp(26px,3cqw,46px)] flex flex-wrap justify-center gap-2">
           {FILTERS.map((option) => (
             <button
               key={option}
@@ -122,7 +113,7 @@ export default function Events() {
           </div>
         )}
 
-        <div className="relative z-10 space-y-12 md:space-y-16">
+        <div className="ticket-list">
           <AnimatePresence mode="popLayout">
             {upcoming.map((event, i) => (
               <motion.div
@@ -135,25 +126,31 @@ export default function Events() {
             ))}
           </AnimatePresence>
 
-          {!isPending && upcoming.length === 0 && (
+          {!isPending && !isError && upcoming.length === 0 && (
             <p className="text-center text-sm text-foreground-secondary">
-              No upcoming events in this category.
+              {tag === "All"
+                ? "No upcoming events."
+                : "No upcoming events in this category."}
             </p>
           )}
         </div>
 
-        <div id="past" ref={pastSection} className="scroll-mt-28 pt-20">
-          <div className="mb-8 text-center">
+        <div
+          id="past"
+          ref={pastSection}
+          className="scroll-mt-28 pt-[clamp(50px,14cqw,200px)]"
+        >
+          <div className="event-heading mb-[5cqw]">
             <Reveal>
-              <h2 className="text-4xl md:text-6xl">
+              <h2 className="event-title">
                 <span className="text-accent1-primary">Past </span>
                 <span className="text-accent2-primary">Events</span>
               </h2>
-              <StarRow />
+              <img src={stars} alt="" />
             </Reveal>
           </div>
 
-          <div className="relative z-10 space-y-12 md:space-y-16">
+          <div className="ticket-list">
             <AnimatePresence mode="popLayout">
               {pastOnPage.map((event, i) => (
                 <motion.div
@@ -166,9 +163,11 @@ export default function Events() {
               ))}
             </AnimatePresence>
 
-            {!isPending && past.length === 0 && (
+            {!isPending && !isError && past.length === 0 && (
               <p className="text-center text-sm text-foreground-secondary">
-                No past events in this category.
+                {tag === "All"
+                  ? "No past events."
+                  : "No past events in this category."}
               </p>
             )}
           </div>
@@ -190,6 +189,6 @@ export default function Events() {
           />
         </div>
       </div>
-    </>
+    </div>
   );
 }

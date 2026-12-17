@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { FaInstagram } from "react-icons/fa";
-import { FiHeart, FiMessageCircle, FiSend, FiX } from "react-icons/fi";
+import { FiX } from "react-icons/fi";
 import { useSiteAppearance } from "../hooks/useSiteSettings";
+import heart from "../assets/team/heart.svg";
+import comment from "../assets/team/comment.svg";
+import send from "../assets/team/send.svg";
 import type { Member } from "../types/content";
 
 type Props = { stats: Member; bgColor?: string };
@@ -36,29 +39,25 @@ export default function MemberInfo({
         aria-label={`View profile for ${stats.fullName}`}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={`relative flex w-52 aspect-3/4 flex-col rounded-[10px] ${bgColor} p-3 text-left shadow-[10px_10px_0px_0px_rgba(0,0,0,0.2)] transition-transform duration-300 hover:rotate-3 hover:-translate-y-1 focus-visible:rotate-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent1-primary motion-reduce:transform-none`}
+        className={`committee-card ${bgColor}`}
       >
         {stats.img ? (
           <img
-            className="h-40 w-full rounded-[10px] object-cover"
+            className="committee-portrait"
             src={stats.img}
-            alt={stats.fullName}
+            alt=""
             loading="lazy"
           />
         ) : (
-          <div className="h-40 w-full rounded-[10px] bg-white/20" />
+          <span className="committee-portrait" />
         )}
-        <span className="my-3 flex gap-1 text-white">
-          <FiHeart />
-          <FiMessageCircle />
-          <FiSend />
+        <span className="committee-icons">
+          <img src={heart} alt="" />
+          <img src={comment} alt="" />
+          <img src={send} alt="" />
         </span>
-        <span className="font-heading text-sm leading-tight text-white">
-          {stats.role}
-        </span>
-        <span className="mt-2 font-heading text-xs leading-snug text-white/90 break-words">
-          {stats.fullName}
-        </span>
+        <span className="committee-role">{stats.role}</span>
+        <span>{stats.fullName}</span>
       </button>
       <dialog
         ref={ref}
@@ -88,6 +87,12 @@ export default function MemberInfo({
           )}
           <div className="min-w-0">
             <p className="mb-3 text-sm text-accent2-primary">{stats.role}</p>
+            <p className="mb-2 text-sm text-foreground-secondary">
+              {
+                settings.committeeGroups.find((g) => g.key === stats.committee)
+                  ?.label
+              }
+            </p>
             <h2
               id={titleId}
               className="break-words font-heading text-2xl leading-tight text-accent1-primary"
