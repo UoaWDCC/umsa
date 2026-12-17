@@ -1,89 +1,106 @@
-// template for future CMS pages:
-// -> read with a query, prefill the form using react-hook-form, write with mutation
 import AdminList from "../../components/AdminList";
+import PermissionFields from "../../components/admin/PermissionFields";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-
-interface EmailFormData {
-  to: string;
-  subject: string;
-  message: string;
-}
-
-const createEmail = async (formData: EmailFormData) => {
-  const info = await fetch("/api/admin/send-invite", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(formData),
-  });
-
-  if (!info.ok) throw new Error("Failed to send email");
-  return info.json();
-};
-
-// can copy format for events / gallery / team editors
+import { FiSend } from "react-icons/fi";
+import { api, apiErrorMessage } from "../../lib/api";
+import type { Permission } from "../../lib/adminAccess";
 export default function AdminAdder() {
-  const queryClient = useQueryClient();
-
-  // hard coded link and subject for now
-  const [formValues, setFormValues] = useState<EmailFormData>({
-    to: "",
-    subject: "UMSA Admin Adder Request",
-    message: "https://www.linkedin.com/in/terrence-wu-5657a0376/",
+  const [email, setEmail] = useState("");
+  const [permissions, setPermissions] = useState<Permission[]>([]);
+  const cache = useQueryClient();
+  const invitation = useMutation({
+    mutationFn: (delivery: "email" | "link") =>
+      api.post<{ ok: boolean; invitationUrl?: string }>("/admin/send-invite", {
+        to: email.trim(),
+        permissions,
+        delivery,
+      }),
+    onSuccess: () =>
+      cache.invalidateQueries({ queryKey: ["admin", "invitations"] }),
   });
-
-  const mutation = useMutation({
-    mutationFn: createEmail,
-    onSuccess: () => {
-      // lowkey just for the future when we have admin list
-      queryClient.invalidateQueries({ queryKey: ["AdminList"] });
-      alert("Terrence is the GOAT");
-    },
-    onError: () => {
-      alert("Terrence sucks at coding (but hes goated at TFT)");
-    },
-  });
-
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
-  ) => {
-    const { name, value } = e.target;
-    setFormValues((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    mutation.mutate(formValues);
-  };
-
   return (
     <>
-      <div className=" flex flex-col pb-10 border-b-2 w-full">
-        <h1 className="text-2xl font-bold mb-5">Add a New Admin</h1>
-
-        <form onSubmit={handleSubmit}>
-          <div>
+      <div className="admin-page-heading">
+        <h1>Admin accounts</h1>
+      </div>
+      <section className="admin-panel mb-7">
+        <h2 className="mb-5">Invite an admin</h2>
+        <form
+          className="space-y-5"
+          onSubmit={(event) => {
+            event.preventDefault();
+            invitation.mutate("email");
+          }}
+        >
+          <label className="admin-label">
+            Email address
             <input
               type="email"
-              value={formValues.to}
-              placeholder="Email:"
-              onChange={handleChange}
-              name="to"
-              className="bg-gray-500 pl-5 pr-15 py-2 rounded-xl"
               required
+              autoComplete="email"
+              className="admin-input mt-2 max-w-md"
+              value={email}
+              disabled={invitation.isPending}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                invitation.reset();
+              }}
             />
+          </label>
+          <PermissionFields
+            value={permissions}
+            onChange={(value) => {
+              setPermissions(value);
+              invitation.reset();
+            }}
+            disabled={invitation.isPending}
+          />
+          <div className="flex flex-wrap gap-3">
+            <button
+              className="admin-button"
+              disabled={invitation.isPending || !permissions.length}
+            >
+              <FiSend />
+              {invitation.isPending ? "Sending…" : "Send invitation"}
+            </button>
+            <button
+              type="button"
+              className="admin-button secondary"
+              disabled={invitation.isPending || !permissions.length}
+              onClick={(event) => {
+                if (event.currentTarget.form?.reportValidity())
+                  invitation.mutate("link");
+              }}
+            >
+              Create invite link
+            </button>
           </div>
-
-          <button
-            type="submit"
-            disabled={mutation.isPending}
-            className="bg-accent1-primary p-3 px-10 mt-5 rounded-2xl"
-          >
-            {mutation.isPending ? "Sending..." : "Submit"}
-          </button>
+          {invitation.data?.data.invitationUrl && (
+            <label className="admin-label">
+              Invitation link
+              <input
+                readOnly
+                className="admin-input mt-2"
+                value={invitation.data.data.invitationUrl}
+                onFocus={(event) => event.target.select()}
+              />
+            </label>
+          )}
+          {invitation.isSuccess && (
+            <p role="status" className="text-sm">
+              {invitation.data?.data.invitationUrl
+                ? "Invitation link created."
+                : `Invitation sent to ${email}.`}
+            </p>
+          )}
+          {invitation.isError && (
+            <p role="alert" className="text-sm text-red-700">
+              {apiErrorMessage(invitation.error)}
+            </p>
+          )}
         </form>
-      </div>
-
+      </section>
       <AdminList />
     </>
   );

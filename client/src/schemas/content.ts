@@ -28,6 +28,23 @@ export function toYouTubeEmbed(value: string): string | null {
 
 // client-side copy for instant validation
 export const homeContentSchema = z.object({
+  heroImage: z
+    .union([
+      z.literal(""),
+      z.url().refine((value) => /^https?:\/\//.test(value)),
+    ])
+    .optional(),
+  heroImageAlt: z.string().trim().max(200).optional(),
+  sections: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(100),
+        heading: z.string().trim().min(1).max(200),
+        description: z.string().trim().min(1).max(5000),
+      }),
+    )
+    .max(30)
+    .optional(),
   introVideoUrl: z
     .string()
     .trim()

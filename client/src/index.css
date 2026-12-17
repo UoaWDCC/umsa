@@ -6,7 +6,7 @@
   color-scheme: light;
   font: 16px/1.6 var(--font-sans);
   color: var(--color-foreground-primary);
-  background: var(--color-background-primary);
+  background: var(--color-accent1-primary);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -41,69 +41,143 @@ h3 {
 
 @utility paper {
   background:
-    radial-gradient(circle at 10% 0%, color-mix(in srgb, var(--color-accent2-secondary) 22%, transparent) 0, transparent 34%),
-    radial-gradient(circle at 92% 4%, color-mix(in srgb, var(--color-blue-50) 45%, transparent) 0, transparent 32%),
+    radial-gradient(
+      circle at 10% 0%,
+      color-mix(in srgb, var(--color-accent2-secondary) 22%, transparent) 0,
+      transparent 34%
+    ),
+    radial-gradient(
+      circle at 92% 4%,
+      color-mix(in srgb, var(--color-blue-50) 45%, transparent) 0,
+      transparent 32%
+    ),
     var(--color-background-primary);
 }
 
 @utility ticket-clip {
-  clip-path: polygon(0.00% 33.40%,0.00% 0.00%,100.00% 0.00%,100.00% 33.40%,99.56% 34.06%,98.47% 35.93%,97.05% 38.81%,95.63% 42.54%,94.54% 46.93%,94.10% 51.80%,94.54% 56.70%,95.63% 61.10%,97.05% 64.83%,98.47% 67.70%,99.56% 69.55%,100.00% 70.20%,100.00% 100.00%,0.00% 100.00%,0.00% 70.20%,0.44% 69.55%,1.53% 67.70%,2.95% 64.82%,4.37% 61.10%,5.46% 56.70%,5.90% 51.80%,5.46% 46.93%,4.37% 42.54%,2.95% 38.81%,1.53% 35.93%,0.44% 34.06%,0.00% 33.40%);
+  clip-path: polygon(
+    0% 33.4%,
+    0% 0%,
+    100% 0%,
+    100% 33.4%,
+    99.56% 34.06%,
+    98.47% 35.93%,
+    97.05% 38.81%,
+    95.63% 42.54%,
+    94.54% 46.93%,
+    94.1% 51.8%,
+    94.54% 56.7%,
+    95.63% 61.1%,
+    97.05% 64.83%,
+    98.47% 67.7%,
+    99.56% 69.55%,
+    100% 70.2%,
+    100% 100%,
+    0% 100%,
+    0% 70.2%,
+    0.44% 69.55%,
+    1.53% 67.7%,
+    2.95% 64.82%,
+    4.37% 61.1%,
+    5.46% 56.7%,
+    5.9% 51.8%,
+    5.46% 46.93%,
+    4.37% 42.54%,
+    2.95% 38.81%,
+    1.53% 35.93%,
+    0.44% 34.06%,
+    0% 33.4%
+  );
 }
 
 @utility event-clip {
-  clip-path: polygon(12.36% 0.29%,0.31% 0.00%,0.00% 96.23%,12.05% 96.52%,15.75% 85.53%,19.39% 96.70%,99.69% 100.00%,96.68% 83.88%,99.80% 67.91%,96.78% 51.80%,99.90% 35.83%,96.89% 19.72%,100.00% 3.77%,19.70% 0.47%,16.00% 11.46%);
+  clip-path: polygon(
+    12.36% 0.29%,
+    0.31% 0%,
+    0% 96.23%,
+    12.05% 96.52%,
+    15.75% 85.53%,
+    19.39% 96.7%,
+    99.69% 100%,
+    96.68% 83.88%,
+    99.8% 67.91%,
+    96.78% 51.8%,
+    99.9% 35.83%,
+    96.89% 19.72%,
+    100% 3.77%,
+    19.7% 0.47%,
+    16% 11.46%
+  );
 }
 
 @utility torn-top {
   clip-path: polygon(
-    0.00% 35.4px,
+    0% 35.4px,
     1.54% 7.6px,
-    3.70% 20.6px,
-    5.67% 0.0px,
+    3.7% 20.6px,
+    5.67% 0px,
     7.36% 30.4px,
     11.15% 7.6px,
-    12.40% 20.6px,
-    15.82% 0.0px,
+    12.4% 20.6px,
+    15.82% 0px,
     18.53% 16.3px,
     21.65% 7.6px,
     23.32% 24.9px,
-    27.47% 0.0px,
+    27.47% 0px,
     29.08% 9.7px,
-    32.54% 0.0px,
+    32.54% 0px,
     35.25% 16.3px,
     38.37% 7.6px,
     39.82% 16.3px,
     46.86% 17.4px,
     49.96% 8.7px,
     53.07% 17.4px,
-    55.96% 0.0px,
+    55.96% 0px,
     57.52% 28.1px,
-    62.95% 13.0px,
+    62.95% 13px,
     66.48% 22.8px,
-    70.28% 0.0px,
-    71.00% 28.1px,
-    73.70% 0.0px,
-    76.40% 28.1px,
-    79.10% 0.0px,
+    70.28% 0px,
+    71% 28.1px,
+    73.7% 0px,
+    76.4% 28.1px,
+    79.1% 0px,
     81.99% 17.4px,
-    84.88% 0.0px,
+    84.88% 0px,
     87.58% 28.1px,
-    91.70% 8.7px,
+    91.7% 8.7px,
     93.33% 28.1px,
     97.19% 8.7px,
-    100.00% 34.0px,
-    100% 100%, 0 100%
+    100% 34px,
+    100% 100%,
+    0 100%
   );
 }
 
 @utility torn-bottom {
   clip-path: polygon(
-    0 0, 100% 0, 100% calc(100% - 12px), 96% calc(100% - 3px), 91% calc(100% - 11px),
-    86% calc(100% - 4px), 80% calc(100% - 12px), 75% calc(100% - 2px), 70% calc(100% - 11px),
-    64% calc(100% - 4px), 59% calc(100% - 12px), 54% calc(100% - 3px), 48% calc(100% - 10px),
-    43% calc(100% - 2px), 38% calc(100% - 12px), 32% calc(100% - 5px), 27% calc(100% - 13px),
-    22% calc(100% - 3px), 17% calc(100% - 11px), 12% calc(100% - 2px), 8% calc(100% - 12px),
-    4% calc(100% - 4px), 0 calc(100% - 14px)
+    0 0,
+    100% 0,
+    100% calc(100% - 12px),
+    96% calc(100% - 3px),
+    91% calc(100% - 11px),
+    86% calc(100% - 4px),
+    80% calc(100% - 12px),
+    75% calc(100% - 2px),
+    70% calc(100% - 11px),
+    64% calc(100% - 4px),
+    59% calc(100% - 12px),
+    54% calc(100% - 3px),
+    48% calc(100% - 10px),
+    43% calc(100% - 2px),
+    38% calc(100% - 12px),
+    32% calc(100% - 5px),
+    27% calc(100% - 13px),
+    22% calc(100% - 3px),
+    17% calc(100% - 11px),
+    12% calc(100% - 2px),
+    8% calc(100% - 12px),
+    4% calc(100% - 4px),
+    0 calc(100% - 14px)
   );
 }
 
@@ -117,6 +191,88 @@ h3 {
   }
 }
 
-@keyframes umsa-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-.umsa-marquee-track:hover, .umsa-marquee-track:focus-within { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { .umsa-marquee-track { animation: none !important; } }
+@keyframes umsa-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .umsa-marquee-track {
+    animation: none !important;
+  }
+}
+
+html {
+  background-color: var(--color-accent1-primary);
+}
+body {
+  background: var(--color-accent1-primary);
+}
+.member-profile-dialog {
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  width: min(760px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  background: var(--color-background-primary);
+  box-shadow: 0 20px 80px #211b3e40;
+}
+.member-profile-dialog::backdrop {
+  background: #25213b40;
+  backdrop-filter: blur(10px);
+}
+.member-profile-body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  padding: 36px;
+}
+.gallery-lightbox {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  background: transparent;
+  color: white;
+}
+.gallery-lightbox::backdrop {
+  background: #25213b55;
+  backdrop-filter: blur(12px);
+}
+.gallery-lightbox figure {
+  pointer-events: none;
+}
+.gallery-lightbox figure img {
+  pointer-events: auto;
+  border-radius: 12px;
+  box-shadow: 0 16px 70px #0005;
+}
+.gallery-lightbox figcaption {
+  pointer-events: auto;
+  background: #211b3eb3;
+  border-radius: 12px;
+  padding: 12px 20px;
+}
+@media (max-width: 600px) {
+  .member-profile-body {
+    grid-template-columns: 1fr;
+    padding: 24px;
+    gap: 24px;
+  }
+  .member-profile-body > img {
+    max-height: 300px;
+    object-position: 50% 25%;
+  }
+}

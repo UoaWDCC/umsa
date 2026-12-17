@@ -14,7 +14,7 @@ type Props = {
 };
 
 const TONES = {
-  red: "bg-accent2-primary text-white hover:bg-red-400",
+  red: "bg-[var(--color-action-secondary)] text-white hover:brightness-90",
   blue: "bg-accent1-primary text-white hover:bg-blue-400",
   outline:
     "bg-transparent text-accent1-primary border-2 border-accent1-primary hover:bg-accent1-primary hover:text-white",

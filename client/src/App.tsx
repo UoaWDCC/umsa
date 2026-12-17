@@ -1,3 +1,6 @@
+import { useEventClock } from "./hooks/useEventClock";
+import { eventHasEnded } from "./lib/eventDates";
+import { useSiteAppearance } from "./hooks/useSiteSettings";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -9,7 +12,7 @@ import {
 import { useHomeContent } from "./hooks/useHomeContent";
 import { useEvents } from "./hooks/useEvents";
 import { useMembers } from "./hooks/useMembers";
-import { COMMITTEE_ORDER } from "./types/content";
+
 import { Cloud, Sparkle, Star } from "./components/ui/Decor";
 import Reveal from "./components/ui/Reveal";
 import Photo from "./components/ui/Photo";
@@ -22,6 +25,7 @@ const HERO_FOOT =
   "Non-profit Malaysian student-run club affiliated with the University of Auckland, New Zealand.";
 
 function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
+  const settings = useSiteAppearance();
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const mascotY = useTransform(scrollY, [0, 600], [0, reduced ? 0 : 70]);
@@ -66,7 +70,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
 
         <div className="relative mt-2 flex flex-col items-center gap-4 md:grid md:grid-cols-[1fr_auto_1fr] md:items-stretch md:gap-6">
           <motion.img
-            src={mascotSit}
+            src={settings.mascotSit || mascotSit}
             alt=""
             style={{ y: mascotY }}
             className="pointer-events-none mx-auto w-32 sm:w-44 md:col-start-2 md:row-start-1 md:w-60"
@@ -83,7 +87,7 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
 
           <motion.p
             className="max-w-[20rem] text-center font-heading text-[10px] leading-[2] tracking-[0.22em] break-words
-              text-red-200 uppercase md:col-start-3 md:row-start-1 md:max-w-[22rem] md:self-start md:justify-self-end
+              text-[var(--color-accent2-ink)] uppercase md:col-start-3 md:row-start-1 md:max-w-[22rem] md:self-start md:justify-self-end
               md:text-right md:text-sm"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -93,14 +97,14 @@ function Hero({ heading, subtitle }: { heading: string; subtitle: string }) {
           </motion.p>
 
           <motion.p
-            className="max-w-[20rem] text-center font-heading text-[9px] leading-[2] tracking-[0.18em] text-red-200
+            className="max-w-[20rem] text-center font-heading text-[9px] leading-[2] tracking-[0.18em] text-[var(--color-accent2-ink)]
               uppercase md:col-start-1 md:row-start-1 md:max-w-[17rem] md:self-end md:justify-self-start md:text-left
               md:text-[11px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.55 }}
           >
-            {HERO_FOOT}
+            {settings.heroFootnote || HERO_FOOT}
           </motion.p>
         </div>
       </div>
@@ -112,16 +116,25 @@ const TILTS = ["-rotate-6", "rotate-3", "-rotate-2", "rotate-6"];
 
 function TeamPreview() {
   const { data: members } = useMembers();
+  const settings = useSiteAppearance();
   const rank = (committee?: string) => {
-    const i = COMMITTEE_ORDER.indexOf(
-      (committee ?? "other") as (typeof COMMITTEE_ORDER)[number],
+    if (committee === "presidents") return -1;
+    const i = settings.committeeGroups.findIndex(
+      (group) => group.key === (committee ?? "other"),
     );
-    return i === -1 ? COMMITTEE_ORDER.length : i;
+    return i === -1 ? settings.committeeGroups.length : i;
   };
+  const roleRank = (role: string) =>
+    /president/i.test(role) ? (/vice/i.test(role) ? 1 : 0) : 2;
   const faces = (members ?? [])
     .filter((m) => m.img)
-    .sort((a, b) => rank(a.committee) - rank(b.committee))
-    .slice(0, 4);
+    .sort(
+      (a, b) =>
+        roleRank(a.role) - roleRank(b.role) ||
+        rank(a.committee) - rank(b.committee) ||
+        a.fullName.localeCompare(b.fullName),
+    )
+    .slice(0, 3);
 
   return (
     <section className="relative overflow-hidden px-6 py-16 text-center md:py-20">
@@ -185,6 +198,8 @@ function TeamPreview() {
 }
 
 export default function App() {
+  const now = useEventClock();
+  const settings = useSiteAppearance();
   const { data: content, isPending, isFetching, refetch } = useHomeContent();
   const {
     data: events,
@@ -227,10 +242,15 @@ export default function App() {
     );
   }
 
-  const upcoming = (events ?? [])
-    .map((e) => ({ ...e, isDone: new Date(e.eventDate) < new Date() }))
-    .filter((e) => !e.isDone)
-    .sort((a, b) => +new Date(a.eventDate) - +new Date(b.eventDate));
+  const featuredEvents = (events ?? [])
+    .map((e) => ({ ...e, isDone: eventHasEnded(e, now) }))
+    .sort(
+      (a, b) =>
+        Number(a.isDone) - Number(b.isDone) ||
+        (a.isDone
+          ? +new Date(b.eventDate) - +new Date(a.eventDate)
+          : +new Date(a.eventDate) - +new Date(b.eventDate)),
+    );
 
   return (
     <>
@@ -238,8 +258,8 @@ export default function App() {
 
       <Reveal from="scale">
         <Photo
-          src={heroPhoto}
-          alt="UMSA members posing on a staircase"
+          src={content.heroImage || settings.heroImage || heroPhoto}
+          alt={content.heroImageAlt || settings.heroImageAlt}
           priority
           // the banner is much wider than the photo, so bias the crop upward
           // to keep the faces in frame instead of the stairs
@@ -287,7 +307,7 @@ export default function App() {
           <div className="mt-8 flex flex-col items-center">
             <Reveal delay={0.2}>
               <motion.img
-                src={mascotCap}
+                src={settings.mascotCap || mascotCap}
                 alt=""
                 className="w-32 md:w-44"
                 whileHover={{ rotate: [0, -6, 6, 0] }}
@@ -315,6 +335,23 @@ export default function App() {
         </div>
       </section>
 
+      {content.sections?.map((section, index) => (
+        <section
+          key={section.id}
+          className={`px-6 py-16 md:py-20 ${index % 2 ? "bg-blue-50" : ""}`}
+        >
+          <div className="mx-auto max-w-5xl">
+            <Reveal>
+              <h2 className="break-words text-3xl md:text-5xl text-accent1-primary">
+                {section.heading}
+              </h2>
+              <p className="mt-6 max-w-3xl whitespace-pre-line leading-relaxed text-foreground-secondary">
+                {section.description}
+              </p>
+            </Reveal>
+          </div>
+        </section>
+      ))}
       <TeamPreview />
 
       <section className="relative overflow-hidden px-6 pt-16 pb-32 md:pb-40">
@@ -347,13 +384,13 @@ export default function App() {
               </button>
             </div>
           ) : (
-            <EventCarousel events={upcoming} />
+            <EventCarousel events={featuredEvents} />
           )}
 
           <div className="relative z-10 mt-10 text-center">
             <Link
               to="/events"
-              className="inline-flex items-center gap-2 rounded-full bg-accent1-secondary px-6 py-2.5
+              className="inline-flex items-center gap-2 rounded-full bg-accent1-primary px-6 py-2.5
                 font-heading text-[11px] tracking-[0.16em] text-white uppercase
                 transition-transform hover:scale-105"
             >

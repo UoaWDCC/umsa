@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { api } from "../lib/api";
+import type { AdminAccess } from "../lib/adminAccess";
 import type { LoginValues } from "../schemas/auth";
 
 // The ["auth", "me"] cache entry IS our auth state — every component that calls
@@ -8,9 +9,7 @@ import type { LoginValues } from "../schemas/auth";
 // No AuthContext needed: react-query is already an app-wide store.
 export const ME_KEY = ["auth", "me"] as const;
 
-export interface Me {
-  email: string;
-}
+export type Me = AdminAccess;
 
 export interface forgotPassword {
   to: string;
@@ -40,7 +39,7 @@ export function useMe() {
       }
     },
     retry: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30_000,
   });
 }
 

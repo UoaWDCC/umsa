@@ -21,34 +21,47 @@ export const collectionSchemas = {
     role: required,
     img: url,
     instagram: url,
-    committee: z
-      .enum([
-        "presidents",
-        "executives",
-        "marketing",
-        "publicRelations",
-        "social",
-        "cultural",
-        "sports",
-        "other",
-      ])
-      .default("other"),
+    committee: z.string().trim().min(1).max(80).default("other"),
+    facts: z
+      .record(
+        z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]+$/)
+          .max(80),
+        z.string().trim().max(2000),
+      )
+      .default({}),
     degree: text,
     ethnicity: text,
     mbti: text,
     favArtist: text,
     bio: text,
   }),
-  events: z.object({
-    eventName: required,
-    eventImage: url,
-    eventLink: url,
-    eventDescription: text,
-    eventDate: date,
-    eventTag: z.enum(["Social", "Competition", "Cultural"]),
-    location: text,
-    album: text,
-  }),
+  events: z
+    .object({
+      eventName: required,
+      eventImage: url,
+      eventLink: url,
+      eventDescription: text,
+      eventDate: date,
+      eventEndDate: z.union([z.literal(""), date]).default(""),
+      eventTag: z.string().trim().min(1).max(80),
+      albumTitle: text,
+      albumCover: url,
+      albumDescription: text,
+      albumLink: url,
+      location: text,
+      album: text,
+    })
+    .refine(
+      (value) =>
+        !value.eventEndDate ||
+        Date.parse(value.eventEndDate) > Date.parse(value.eventDate),
+      {
+        message: "End time must be after the start time",
+        path: ["eventEndDate"],
+      },
+    ),
   sponsors: z.object({
     name: required,
     offer: required,
@@ -56,17 +69,19 @@ export const collectionSchemas = {
     url,
     instagram: url,
     logo: url,
-    region: z.enum([
-      "Central",
-      "East Auckland",
-      "North Shore",
-      "West Auckland",
-    ]),
+    region: required,
   }),
   gallery: z.object({
     src: url.refine((value) => value.length > 0, "Photo is required"),
-    caption: required,
-    album: required,
+    caption: z.string().trim().max(200).default(""),
+    album: text,
+    albumId: z.string().trim().max(500).default(""),
+  }),
+  albums: z.object({
+    title: required,
+    coverImage: url,
+    description: text,
+    externalLink: url,
   }),
   faqs: z.object({
     question: required,

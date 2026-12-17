@@ -1,3 +1,5 @@
+import { useContactStatus } from "../hooks/useContactStatus";
+import { useSiteAppearance } from "../hooks/useSiteSettings";
 import { useEffect, useState } from "react";
 import { api, apiErrorMessage } from "../lib/api";
 import { motion } from "motion/react";
@@ -18,39 +20,32 @@ type Row = {
   red?: boolean;
 };
 
-const ROWS: Row[] = [
-  {
-    label: "Email",
-    value: "umsa@projects.wdcc.co.nz",
-    href: "mailto:umsa@projects.wdcc.co.nz",
-    Icon: FiMail,
-    red: true,
-  },
-  {
-    label: "Instagram",
-    value: "@umsa.auckland",
-    href: "https://www.instagram.com/",
-    Icon: FaInstagram,
-  },
-  {
-    label: "Facebook",
-    value: "UMSA Auckland",
-    href: "https://www.facebook.com/",
-    Icon: FaFacebookF,
-  },
-  {
-    label: "TikTok",
-    value: "@umsa.auckland",
-    href: "https://www.tiktok.com/",
-    Icon: FaTiktok,
-  },
-];
-
 const FIELD =
   "w-full rounded-xl border border-gray-150 bg-white px-4 py-3 text-sm outline-none " +
   "transition-colors focus:border-accent1-primary";
 
 export default function Contact() {
+  const settings = useSiteAppearance();
+  const emailStatus = useContactStatus();
+  const ROWS: Row[] = [
+    {
+      label: "Email",
+      value: settings.contactEmail,
+      href: `mailto:${settings.contactEmail}`,
+      Icon: FiMail,
+      red: true,
+    },
+    ...[
+      { label: "Instagram", href: settings.instagram, Icon: FaInstagram },
+      { label: "Facebook", href: settings.facebook, Icon: FaFacebookF },
+      { label: "TikTok", href: settings.tiktok, Icon: FaTiktok },
+    ]
+      .filter((row) => row.href)
+      .map((row) => ({
+        ...row,
+        value: new URL(row.href).pathname.replace(/^\/|\/$/g, "") || row.label,
+      })),
+  ];
   useEffect(() => {
     document.title = "Contact | UMSA";
   }, []);
@@ -64,7 +59,7 @@ export default function Contact() {
     setStatus("sending");
     setError("");
     try {
-      await api.post("/contact", form);
+      await api.post("/contact", form, { timeout: 15000 });
       setStatus("sent");
       setForm({ name: "", email: "", message: "" });
     } catch (err) {
@@ -95,28 +90,28 @@ export default function Contact() {
           <Reveal>
             <ul className="mx-auto max-w-3xl rounded-[40px] bg-white px-8 py-10 shadow-[0_20px_20px_rgba(0,0,0,0.05)] md:px-14">
               {ROWS.map(({ label, value, href, Icon, red }) => (
-                <li key={label} className="flex items-center gap-5 py-3.5">
-                  <span
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full
-                      text-white ${red ? "bg-accent2-primary" : "bg-accent1-primary"}`}
+                <li key={label}>
+                  <a
+                    href={href}
+                    target={href.startsWith("http") ? "_blank" : undefined}
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-5 rounded-xl py-3.5 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-accent1-primary"
                   >
-                    <Icon size={20} />
-                  </span>
-
-                  <div className="min-w-0">
-                    <p className="font-heading text-[11px] tracking-[0.18em] text-accent1-primary uppercase">
-                      {label}
-                    </p>
-                    <a
-                      href={href}
-                      target={href.startsWith("http") ? "_blank" : undefined}
-                      rel="noopener noreferrer"
-                      className="font-heading text-lg break-words text-accent1-primary uppercase
-                        transition-opacity hover:opacity-70 md:text-2xl"
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white ${red ? "bg-accent2-primary" : "bg-accent1-primary"}`}
                     >
-                      {value}
-                    </a>
-                  </div>
+                      <Icon size={20} />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block font-heading text-[11px] tracking-[.18em] text-accent1-primary uppercase">
+                        {label}
+                      </span>
+                      <span className="block font-heading text-lg break-words text-accent1-primary uppercase md:text-2xl">
+                        {value}
+                      </span>
+                    </span>
+                  </a>
                 </li>
               ))}
             </ul>
@@ -133,49 +128,100 @@ export default function Contact() {
         </Reveal>
 
         <Reveal from="right">
-          <form onSubmit={submit} className="mt-8 ml-auto max-w-xl space-y-3">
-            <input
-              className={FIELD}
-              placeholder="Your name"
-              required
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-            />
-            <input
-              className={FIELD}
-              type="email"
-              placeholder="Your email"
-              required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-            <textarea
-              className={`${FIELD} min-h-32 resize-y`}
-              placeholder="Your message"
-              required
-              value={form.message}
-              onChange={(e) => setForm({ ...form, message: e.target.value })}
-            />
+          {emailStatus.data?.available ? (
+            <form onSubmit={submit} className="mt-8 ml-auto max-w-xl space-y-4">
+              <label className="block text-sm font-medium">
+                Your name
+                <input
+                  maxLength={200}
+                  className={FIELD + " mt-2"}
+                  aria-label="Your name"
+                  autoComplete="name"
+                  placeholder="Your name"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Your email
+                <input
+                  maxLength={254}
+                  className={FIELD + " mt-2"}
+                  type="email"
+                  aria-label="Your email"
+                  autoComplete="email"
+                  placeholder="Your email"
+                  required
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                />
+              </label>
+              <label className="block text-sm font-medium">
+                Your message
+                <textarea
+                  maxLength={5000}
+                  className={`${FIELD} mt-2 min-h-32 resize-y`}
+                  aria-label="Your message"
+                  placeholder="Your message"
+                  required
+                  value={form.message}
+                  onChange={(e) =>
+                    setForm({ ...form, message: e.target.value })
+                  }
+                />
+              </label>
+              <Button type="submit" disabled={status === "sending"}>
+                {status === "sending" ? "Sending…" : "Send message"}
+              </Button>
+              {error && (
+                <p role="alert" className="text-sm text-accent2-primary">
+                  {error}{" "}
+                  <a
+                    className="underline"
+                    href={`mailto:${settings.contactEmail}`}
+                  >
+                    Email UMSA
+                  </a>
+                </p>
+              )}
 
-            <Button type="submit" disabled={status === "sending"}>
-              {status === "sending" ? "Sending…" : "Send message"}
-            </Button>
-            {error && (
-              <p role="alert" className="text-sm text-accent2-primary">
-                {error}
+              {status === "sent" && (
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="flex items-center gap-2 text-sm text-accent1-primary"
+                >
+                  <FiMail /> Message sent. Thanks for getting in touch.
+                </motion.p>
+              )}
+            </form>
+          ) : (
+            <div className="mt-8 ml-auto max-w-xl space-y-4">
+              <p role="status">
+                {emailStatus.isPending
+                  ? "Checking contact form…"
+                  : "The contact form is currently unavailable."}
               </p>
-            )}
-
-            {status === "sent" && (
-              <motion.p
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-2 text-sm text-accent1-primary"
-              >
-                <FiMail /> Message sent. Thanks for getting in touch.
-              </motion.p>
-            )}
-          </form>
+              {!emailStatus.isPending && (
+                <a
+                  className="inline-flex rounded-full bg-accent1-primary px-6 py-3 text-white"
+                  href={`mailto:${settings.contactEmail}`}
+                >
+                  Email UMSA
+                </a>
+              )}
+              {emailStatus.isError && (
+                <button
+                  className="ml-4 underline"
+                  type="button"
+                  onClick={() => void emailStatus.refetch()}
+                >
+                  Try again
+                </button>
+              )}
+            </div>
+          )}
         </Reveal>
       </div>
     </section>

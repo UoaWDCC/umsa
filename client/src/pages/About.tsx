@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { MEMBERSHIP_FORM_URL } from "../lib/siteLinks";
+import { useSiteAppearance, useSiteSettings } from "../hooks/useSiteSettings";
 import mascot from "../assets/about-us/mascot.png";
 import squiggle from "../assets/about-us/squiggle.svg";
 import dashed from "../assets/about-us/Vector 88.svg";
@@ -13,16 +13,6 @@ import cloudPink from "../assets/about-us/Vector 66.svg";
 import cloudPurple from "../assets/about-us/Vector 78.svg";
 import cloudPinkB from "../assets/about-us/Vector 67.svg";
 
-const PILLARS = [
-  {
-    title: "Culture",
-    body: "Connecting Malaysians across campus, our club celebrates Malaysian culture, fosters friendships, and creates a welcoming space for all students.",
-  },
-  {
-    title: "Community",
-    body: "From cultural events to social gatherings, we bring a piece of home to your university life. Sign up below to join our club today!",
-  },
-];
 const HEADING = "font-heading uppercase text-accent1-primary";
 function BigStar({ src, x, y }: { src: string; x: number; y: number }) {
   return (
@@ -36,6 +26,16 @@ function BigStar({ src, x, y }: { src: string; x: number; y: number }) {
   );
 }
 export default function About() {
+  const settings = useSiteAppearance();
+  const savedSettings = useSiteSettings();
+  const PILLARS = [
+    { title: settings.cultureHeading, body: settings.cultureBody },
+    { title: settings.communityHeading, body: settings.communityBody },
+  ];
+  const longCopy =
+    PILLARS.some(
+      (pillar) => pillar.title.length > 24 || pillar.body.length > 350,
+    ) || settings.aboutTagline.length > 60;
   useEffect(() => {
     document.title = "About | UMSA";
   }, []);
@@ -47,7 +47,7 @@ export default function About() {
         About <span className="text-accent2-primary">Us…</span>
       </h1>
       <div
-        className="relative mx-auto mt-6 hidden aspect-[1140/1320] w-full max-w-[1140px] md:block"
+        className={`relative mx-auto mt-6 hidden aspect-[1140/1320] w-full max-w-[1140px] ${longCopy ? "" : "md:block"}`}
         style={{ containerType: "inline-size" }}
       >
         <img
@@ -76,7 +76,7 @@ export default function About() {
           className="absolute left-0 top-[8.33%] h-[77.42%] w-full"
         />
         <img
-          src={mascot}
+          src={settings.aboutMascot || mascot}
           alt="UMSA mascot"
           className="absolute -left-[4%] top-[1.5%] z-10 w-[20%] -rotate-[10deg]"
         />
@@ -114,12 +114,14 @@ export default function About() {
         <p
           className={`absolute inset-x-0 top-[90.15%] text-center text-[4.21cqw] ${HEADING}`}
         >
-          A home away from home.
+          {settings.aboutTagline}
         </p>
       </div>
-      <div className="mx-auto max-w-lg md:hidden">
+      <div
+        className={`mx-auto max-w-lg ${longCopy ? "md:max-w-3xl" : "md:hidden"}`}
+      >
         <img
-          src={mascot}
+          src={settings.aboutMascot || mascot}
           alt="UMSA mascot"
           className="mt-8 w-28 -rotate-[10deg]"
         />
@@ -131,18 +133,22 @@ export default function About() {
                 alt=""
                 className="w-10"
               />
-              <h2 className={`text-3xl ${HEADING}`}>{pillar.title}</h2>
+              <h2 className={`break-words text-3xl ${HEADING}`}>
+                {pillar.title}
+              </h2>
             </div>
-            <p className="mt-4 text-base leading-relaxed text-accent1-primary">
+            <p className="mt-4 break-words whitespace-pre-line text-base leading-relaxed text-accent1-primary">
               {pillar.body}
             </p>
           </div>
         ))}
-        <p className={`mt-12 text-2xl ${HEADING}`}>A home away from home.</p>
+        <p className={`mt-12 text-2xl ${HEADING}`}>{settings.aboutTagline}</p>
       </div>
       <div className="mt-8 text-center">
         <a
-          href={MEMBERSHIP_FORM_URL}
+          href={savedSettings.data?.membershipUrl}
+          aria-disabled={!savedSettings.data}
+          tabIndex={savedSettings.data ? undefined : -1}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex rounded-full bg-accent2-primary px-6 py-3 font-heading text-sm text-white"

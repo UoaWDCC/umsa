@@ -1,3 +1,5 @@
+import SiteSettings from "../models/SiteSettings.js";
+import { SITE_DEFAULTS } from "../schemas/siteSettings.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
@@ -24,7 +26,21 @@ const limit = rateLimit({
     ),
 });
 
+router.get("/status", (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.json({
+    available: Boolean(
+      process.env.RESEND_API_KEY?.trim() &&
+      process.env.CONTACT_FROM_EMAIL?.trim(),
+    ),
+  });
+});
+
 router.post("/", limit, validate(schema), async (req, res) => {
+  const settings = await SiteSettings.findOne({ key: "site" })
+    .select("contactEmail")
+    .lean();
+  const recipient = settings?.contactEmail || SITE_DEFAULTS.contactEmail;
   const key = process.env.RESEND_API_KEY;
   const from = process.env.CONTACT_FROM_EMAIL;
   if (!key || !from) {
@@ -32,7 +48,7 @@ router.post("/", limit, validate(schema), async (req, res) => {
       res,
       503,
       "INTERNAL_ERROR",
-      "Email is unavailable. Please email umsa@projects.wdcc.co.nz directly.",
+      `Email is unavailable. Please email ${recipient} directly.`,
     );
   }
   const { name, email, message } = req.body as z.infer<typeof schema>;
@@ -45,7 +61,7 @@ router.post("/", limit, validate(schema), async (req, res) => {
       },
       body: JSON.stringify({
         from,
-        to: ["umsa@projects.wdcc.co.nz"],
+        to: [recipient],
         reply_to: email,
         subject: "UMSA website enquiry",
         text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
@@ -58,7 +74,7 @@ router.post("/", limit, validate(schema), async (req, res) => {
         res,
         502,
         "INTERNAL_ERROR",
-        "Unable to send your message. Please try again later or email umsa@projects.wdcc.co.nz directly.",
+        `Unable to send your message. Please try again later or email ${recipient} directly.`,
       );
     }
     const result = (await response.json()) as { id?: string };
@@ -69,7 +85,7 @@ router.post("/", limit, validate(schema), async (req, res) => {
       res,
       502,
       "INTERNAL_ERROR",
-      "Unable to send your message. Please try again later or email umsa@projects.wdcc.co.nz directly.",
+      `Unable to send your message. Please try again later or email ${recipient} directly.`,
     );
   }
 });

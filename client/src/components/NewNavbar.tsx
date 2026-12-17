@@ -1,26 +1,51 @@
-import { MEMBERSHIP_FORM_URL } from "../lib/siteLinks";
+import { useSiteAppearance, useSiteSettings } from "../hooks/useSiteSettings";
 import { NavLink } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import UMSALogo from "./UMSALogo.png";
 
 export default function NewNavbar() {
+  const settings = useSiteAppearance();
+  const savedSettings = useSiteSettings();
   const [isOpen, setIsOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const mobileMenu = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && isOpen) {
+        setIsOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const outside = (event: PointerEvent) => {
+      if (
+        !mobileMenu.current?.contains(event.target as Node) &&
+        !menuButton.current?.contains(event.target as Node)
+      )
+        setIsOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [isOpen]);
   const [openMenu, setOpenMenu] = useState<"about" | "events" | null>(null);
   const linkClass =
-    "text-[16px] whitespace-nowrap font-normal uppercase [font-family:'Sekuya'] text-[#2727DC] transition-colors hover:text-blue-700";
+    "text-[16px] whitespace-nowrap font-normal uppercase [font-family:'Sekuya'] text-accent1-primary transition-colors hover:text-blue-700";
 
   const dropdownItem =
-    "px-4 py-2 text-[14px] uppercase [font-family:'Sekuya'] text-[#2727DC] hover:bg-[#e6e6fa]";
+    "px-4 py-2 text-[14px] uppercase [font-family:'Sekuya'] text-accent1-primary hover:bg-blue-50";
 
   const loginClass =
-    "rounded-full bg-[#FF4B55] px-5 py-[3px] text-[14px] uppercase text-white [font-family:'Sekuya'] " +
-    "shadow-[0_3px_0_#B3202B] transition-transform hover:translate-y-[1px] hover:shadow-[0_2px_0_#B3202B]";
+    "rounded-full bg-[var(--color-action-secondary)] px-5 py-[3px] text-[14px] uppercase text-white [font-family:'Sekuya'] " +
+    "shadow-[0_3px_0_var(--color-red-900)] transition-transform hover:translate-y-[1px] hover:shadow-[0_2px_0_var(--color-red-900)]";
 
   return (
-    <nav className="relative flex h-[55px] items-center bg-[#F9F9FB] border-2 border-[#8A4DF7] px-[24px]">
+    <nav className="relative flex h-[55px] items-center bg-background-primary border-b border-gray-150 px-[24px]">
       <NavLink to="/" className="shrink-0 ml-[16px] md:ml-[96px]">
         <img
-          src={UMSALogo}
+          src={settings.logo || UMSALogo}
           alt="UMSA Logo"
           className="h-[40px] w-[40px] object-contain"
         />
@@ -33,18 +58,42 @@ export default function NewNavbar() {
 
         <div
           className="relative"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setOpenMenu(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setOpenMenu(null);
+          }}
           onMouseEnter={() => setOpenMenu("about")}
           onMouseLeave={() => setOpenMenu(null)}
         >
-          <button className={linkClass}>About</button>
+          <button
+            type="button"
+            className={linkClass}
+            aria-expanded={openMenu === "about"}
+            aria-controls="about-menu"
+            onClick={() => setOpenMenu(openMenu === "about" ? null : "about")}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpenMenu(null);
+            }}
+          >
+            About
+          </button>
           {openMenu === "about" && (
-            <div className="absolute left-0 top-full z-50 pt-2">
-              <div className="flex min-w-[180px] flex-col rounded-md border border-[#2727DC] bg-[#F9F9FB] py-2 shadow-lg">
+            <div id="about-menu" className="absolute left-0 top-full z-50 pt-2">
+              <div className="flex min-w-[180px] flex-col rounded-md border border-accent1-primary bg-background-primary py-2 shadow-lg">
                 <NavLink to="/about" className={dropdownItem}>
                   About Us
                 </NavLink>
                 <NavLink to="/team" className={dropdownItem}>
                   Our Team
+                </NavLink>
+                <NavLink
+                  to="/faq"
+                  className={dropdownItem}
+                  onClick={() => setOpenMenu(null)}
+                >
+                  FAQs
                 </NavLink>
                 <NavLink to="/contact" className={dropdownItem}>
                   Contact
@@ -56,13 +105,33 @@ export default function NewNavbar() {
 
         <div
           className="relative"
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setOpenMenu(null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setOpenMenu(null);
+          }}
           onMouseEnter={() => setOpenMenu("events")}
           onMouseLeave={() => setOpenMenu(null)}
         >
-          <button className={linkClass}>Events</button>
+          <button
+            type="button"
+            className={linkClass}
+            aria-expanded={openMenu === "events"}
+            aria-controls="events-menu"
+            onClick={() => setOpenMenu(openMenu === "events" ? null : "events")}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setOpenMenu(null);
+            }}
+          >
+            Events
+          </button>
           {openMenu === "events" && (
-            <div className="absolute left-0 top-full z-50 pt-2">
-              <div className="flex min-w-[180px] flex-col rounded-md border border-[#2727DC] bg-[#F9F9FB] py-2 shadow-lg">
+            <div
+              id="events-menu"
+              className="absolute left-0 top-full z-50 pt-2"
+            >
+              <div className="flex min-w-[180px] flex-col rounded-md border border-accent1-primary bg-background-primary py-2 shadow-lg">
                 <NavLink to="/events" className={dropdownItem}>
                   Events
                 </NavLink>
@@ -81,7 +150,9 @@ export default function NewNavbar() {
 
       <div className="hidden md:block shrink-0">
         <a
-          href={MEMBERSHIP_FORM_URL}
+          href={savedSettings.data?.membershipUrl}
+          aria-disabled={!savedSettings.data}
+          tabIndex={savedSettings.data ? undefined : -1}
           target="_blank"
           rel="noopener noreferrer"
           className={loginClass}
@@ -92,8 +163,11 @@ export default function NewNavbar() {
 
       <div className="ml-auto md:hidden">
         <button
+          ref={menuButton}
+          aria-expanded={isOpen}
+          aria-controls="mobile-navigation"
           onClick={() => setIsOpen(!isOpen)}
-          className="block p-2 text-[#2727DC]"
+          className="block p-2 text-accent1-primary"
           aria-label="Toggle menu"
         >
           <svg
@@ -114,7 +188,11 @@ export default function NewNavbar() {
       </div>
 
       {isOpen && (
-        <div className="md:hidden absolute left-0 top-full z-50 w-full border-2 border-t-0 border-[#8A4DF7] bg-[#F9F9FB]">
+        <div
+          id="mobile-navigation"
+          ref={mobileMenu}
+          className="md:hidden absolute left-0 top-full z-50 w-full border-b border-gray-150 bg-background-primary"
+        >
           <div className="flex flex-col gap-3 px-8 py-8 text-left">
             <NavLink
               to="/"
@@ -137,6 +215,13 @@ export default function NewNavbar() {
               onClick={() => setIsOpen(false)}
             >
               Team
+            </NavLink>
+            <NavLink
+              to="/faq"
+              className={linkClass}
+              onClick={() => setIsOpen(false)}
+            >
+              FAQs
             </NavLink>
             <NavLink
               to="/contact"
@@ -167,7 +252,9 @@ export default function NewNavbar() {
               Sponsors
             </NavLink>
             <a
-              href={MEMBERSHIP_FORM_URL}
+              href={savedSettings.data?.membershipUrl}
+              aria-disabled={!savedSettings.data}
+              tabIndex={savedSettings.data ? undefined : -1}
               target="_blank"
               rel="noopener noreferrer"
               className={`${loginClass} self-start`}

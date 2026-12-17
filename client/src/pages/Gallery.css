@@ -1,0 +1,233 @@
+@font-face {
+  font-family: "Nothing You Could Do";
+  src: url("../assets/photos/nothing-you-could-do.ttf") format("truetype");
+  font-display: swap;
+}
+.gallery-page {
+  max-width: 1440px;
+  container-type: inline-size;
+  overflow: clip;
+  margin: auto;
+  padding-bottom: 4rem;
+}
+.gallery-heading {
+  display: flex;
+  align-items: center;
+  gap: 4%;
+  justify-content: space-between;
+  padding: 4cqw 2.6cqw 6.8cqw;
+}
+.gallery-heading h1 {
+  font-size: 6.65cqw;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.gallery-heading img {
+  width: 16.4cqw;
+}
+.album-stack {
+  position: relative;
+  display: block;
+  aspect-ratio: 1440 / 850;
+  isolation: isolate;
+}
+.album-print {
+  position: absolute;
+  width: 38.2%;
+  aspect-ratio: 550 / 373;
+  border-radius: 0.7cqw;
+  box-shadow: 0.42cqw 0.7cqw #0004;
+  background: var(--color-gray-50);
+  top: 40%;
+  left: 14%;
+  rotate: 2.56deg;
+  transition:
+    translate 0.3s,
+    rotate 0.3s;
+}
+.album-print > img {
+  position: absolute;
+  inset: 11.5% 6.36% auto;
+  width: 87.28%;
+  height: 57.65%;
+  object-fit: cover;
+}
+.album-print:nth-child(2) {
+  top: 3%;
+  left: 47.9%;
+  rotate: -6.35deg;
+}
+.album-print:nth-child(3) {
+  top: 2.5%;
+  left: 6%;
+  rotate: 0.8deg;
+}
+.album-print:nth-child(4) {
+  top: 47.5%;
+  left: 49.5%;
+  rotate: -16.23deg;
+}
+.album-stack-reverse .album-print:nth-child(1) {
+  top: 15%;
+  left: 15%;
+  rotate: 9.26deg;
+}
+.album-stack-reverse .album-print:nth-child(2) {
+  top: 56%;
+  left: 46%;
+  rotate: -8.95deg;
+}
+.album-stack-reverse .album-print:nth-child(3) {
+  top: 49%;
+  left: 11%;
+  rotate: -8.95deg;
+}
+.album-stack-reverse .album-print:nth-child(4) {
+  top: 0;
+  left: 49%;
+  rotate: -8.95deg;
+  z-index: 2;
+}
+.album-stack .album-cover {
+  top: 20%;
+  left: 26.5%;
+  rotate: -6.5deg;
+  z-index: 1;
+}
+.album-stack-reverse .album-cover {
+  top: 30%;
+  left: 32%;
+  rotate: 6deg;
+}
+.album-cover > span {
+  position: absolute;
+  inset: 73% 4% auto;
+  text-align: center;
+  color: var(--color-accent1-primary);
+  font:
+    3.33cqw/1.08 "Nothing You Could Do",
+    var(--font-script);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.album-stack:has(.album-cover:only-child) {
+  aspect-ratio: 1440 / 555;
+}
+.album-stack .album-cover:only-child {
+  top: 9%;
+  left: 27%;
+  width: 47%;
+}
+.album-cover:only-child > span {
+  font-size: 4cqw;
+}
+.album-empty {
+  width: 49%;
+  margin: 2cqw 6% 0 auto;
+  rotate: 6deg;
+  padding: 3cqw;
+  background: var(--color-gray-50);
+  box-shadow: 0.42cqw 0.7cqw #0004;
+  border-radius: 0.7cqw;
+  color: var(--color-accent1-primary);
+  font:
+    3.33cqw/1.3 "Nothing You Could Do",
+    var(--font-script);
+  text-align: center;
+}
+.album-empty + .album-camera {
+  margin-top: -9%;
+}
+.album-camera {
+  position: relative;
+  width: 74.76%;
+  margin: -6% 0 0.5% -4%;
+  rotate: -17.7deg;
+  transform-origin: 30% 40%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .album-stack:is(:hover, :focus-visible) .album-cover {
+    translate: 0 -1.5cqw;
+    rotate: -1deg;
+    z-index: 3;
+  }
+}
+@container (width < 680px) {
+  .album-empty {
+    width: 61%;
+    font-size: 5cqw;
+  }
+  .album-empty + .album-camera {
+    margin-top: 3%;
+  }
+  .gallery-heading {
+    padding-block: 8cqw 11cqw;
+  }
+  .gallery-heading h1 {
+    font-size: 6.9cqw;
+  }
+  .gallery-heading img {
+    width: 12cqw;
+  }
+  .album-stack {
+    margin: 0 -3% 6%;
+  }
+  .album-stack .album-cover {
+    width: 56%;
+    left: 22%;
+    z-index: 3;
+  }
+  .album-stack:has(.album-cover:only-child) {
+    aspect-ratio: 1.8;
+  }
+  .album-stack .album-cover:only-child {
+    width: 65%;
+    left: 17.5%;
+  }
+  .album-cover > span,
+  .album-cover:only-child > span {
+    font-size: 4.6cqw;
+  }
+}
+
+.album-search {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: min(90%, 35rem);
+  margin: -2.5cqw auto max(2.5rem, 5cqw);
+  padding: 0 1.25rem;
+  border: 2px solid var(--color-accent1-primary);
+  border-radius: 2rem;
+  background: white;
+  color: var(--color-accent1-primary);
+  box-shadow: 3px 4px var(--color-accent1-primary);
+}
+.album-search:focus-within {
+  outline: 3px solid var(--color-accent1-secondary);
+  outline-offset: 5px;
+}
+.album-search input {
+  flex: 1;
+  min-width: 0;
+  height: 3rem;
+  color: var(--color-foreground-primary);
+  outline: none;
+}
+.album-search input::placeholder {
+  color: var(--color-foreground-secondary);
+}
+.album-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.album-search button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -0.7rem;
+}

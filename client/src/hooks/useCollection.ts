@@ -3,7 +3,13 @@ import { isAxiosError } from "axios";
 import { api, publicReadOptions } from "../lib/api";
 import { ME_KEY } from "./useAuth";
 
-export type Collection = "members" | "events" | "sponsors" | "gallery" | "faqs";
+export type Collection =
+  | "members"
+  | "events"
+  | "sponsors"
+  | "gallery"
+  | "faqs"
+  | "albums";
 
 export const collectionKey = (name: Collection) => [name] as const;
 
@@ -12,16 +18,32 @@ export function useCollection<T>(name: Collection) {
     ...publicReadOptions,
     queryKey: collectionKey(name),
     queryFn: ({ signal }) =>
-      api.get<T[]>(`/${name}`, { timeout: 10000, signal }).then((res) => res.data),
+      api
+        .get<T[]>(`/${name}`, { timeout: 10000, signal })
+        .then((res) => res.data),
   });
 }
 
-function useInvalidate(name: Collection) {
+function useInvalidate(name: Collection, refresh = true) {
   const queryClient = useQueryClient();
   return {
     onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+      !refresh
+        ? Promise.resolve()
+        : Promise.all([
+            queryClient.invalidateQueries({ queryKey: collectionKey(name) }),
+            queryClient.invalidateQueries({ queryKey: ["admin", "summary"] }),
+            queryClient.invalidateQueries({ queryKey: ["albums"] }),
+            ...(name === "albums"
+              ? [
+                  queryClient.invalidateQueries({ queryKey: ["events"] }),
+                  queryClient.invalidateQueries({ queryKey: ["gallery"] }),
+                ]
+              : []),
+          ]),
     onError: (err: unknown) => {
+      if (isAxiosError(err) && err.response?.status === 403)
+        void queryClient.invalidateQueries({ queryKey: ME_KEY });
       if (isAxiosError(err) && err.response?.status === 401) {
         queryClient.setQueryData(ME_KEY, null);
       }
@@ -29,11 +51,11 @@ function useInvalidate(name: Collection) {
   };
 }
 
-export function useCreate<T>(name: Collection) {
+export function useCreate<T>(name: Collection, refresh = true) {
   return useMutation({
     mutationFn: (values: Partial<T>) =>
       api.post<T>(`/admin/${name}`, values).then((res) => res.data),
-    ...useInvalidate(name),
+    ...useInvalidate(name, refresh),
   });
 }
 
